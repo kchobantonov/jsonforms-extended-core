@@ -1,0 +1,115 @@
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.1.1 jsonforms-extended-core
+
+ × test/resourceCancellation.test.ts > resource-active-cancellation > restores the initial snapshot and admits one fresh read 7ms
+   → expected { status: 'error', data: null, …(3) } to match object { Object (status, hasData, ...) }
+ × test/resourceCancellation.test.ts > resource-active-cancellation > restores the refresh snapshot and admits one fresh read 2ms
+   → expected { status: 'success', …(4) } to match object { status: 'success', …(4) }
+ × test/resourceCancellation.test.ts > resource-active-cancellation > restores the retry snapshot and admits one fresh read 1ms
+   → expected false to be true // Object.is equality
+ × test/resourceCancellation.test.ts > resource-active-cancellation > recognizes a Node transport abort without treating an error message as cancellation 1ms
+   → expected 'error' to be 'idle' // Object.is equality
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > ignores retired aborts and reports exceptions from result validation 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/resourceCancellation.test.ts > resource-active-cancellation > restores the initial snapshot and admits one fresh read
+AssertionError: expected { status: 'error', data: null, …(3) } to match object { Object (status, hasData, ...) }
+
+- Expected
++ Received
+
+  {
+    "data": null,
+-   "error": null,
++   "error": {
++     "message": "Unavailable",
++   },
+    "hasData": false,
+    "isFetching": false,
+-   "status": "idle",
++   "status": "error",
+  }
+
+ ❯ test/resourceCancellation.test.ts:88:34
+     86|         reads.at(-1)!.reject(provider.signal.reason);
+     87|         await settle();
+     88|         expect(binding.snapshot).toMatchObject(
+       |                                  ^
+     89|           expected.afterCancellation[entry.id],
+     90|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  test/resourceCancellation.test.ts > resource-active-cancellation > restores the refresh snapshot and admits one fresh read
+AssertionError: expected { status: 'success', …(4) } to match object { status: 'success', …(4) }
+
+- Expected
++ Received
+
+@@ -3,10 +3,12 @@
+      {
+        "label": "Alex",
+        "value": "u1",
+      },
+    ],
+-   "error": null,
++   "error": {
++     "message": "Unavailable",
++   },
+    "hasData": true,
+    "isFetching": false,
+    "status": "success",
+  }
+
+ ❯ test/resourceCancellation.test.ts:88:34
+     86|         reads.at(-1)!.reject(provider.signal.reason);
+     87|         await settle();
+     88|         expect(binding.snapshot).toMatchObject(
+       |                                  ^
+     89|           expected.afterCancellation[entry.id],
+     90|         );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  test/resourceCancellation.test.ts > resource-active-cancellation > restores the retry snapshot and admits one fresh read
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ test/resourceCancellation.test.ts:95:58
+     93|         ).toBe(expected.privateFailureDetailExposed);
+     94|         if (entry.id === 'retry')
+     95|           expect(binding.snapshot.error === prior.error).toBe(
+       |                                                          ^
+     96|             expected.retryErrorEqualsPriorSanitizedError,
+     97|           );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  test/resourceCancellation.test.ts > resource-active-cancellation > recognizes a Node transport abort without treating an error message as cancellation
+AssertionError: expected 'error' to be 'idle' // Object.is equality
+
+Expected: "idle"
+Received: "error"
+
+ ❯ test/resourceCancellation.test.ts:124:37
+    122|     reads[0].reject(aborted);
+    123|     await settle();
+    124|     expect(binding.snapshot.status).toBe('idle');
+       |                                     ^
+    125|     binding.refresh();
+    126|     await settle();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 1 passed (5)
+   Start at  06:29:53
+   Duration  163ms (transform 53%, import 25%, tests 18%, worker 4%)

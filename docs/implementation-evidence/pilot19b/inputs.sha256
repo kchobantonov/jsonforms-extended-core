@@ -1,0 +1,5 @@
+7b2b125be6ce0ee620792d9cb7a07d919aa657c3d0c55f8272f74aa5f1b4c05a  src/index.ts
+202e3bce499303d34f744c79317ded8216e536de431c5815be21294a0bd31dc8  src/validation/index.ts
+38015c7d13b18671104e1c03f0fa52177e63da36e6518671071f647aeb4d8c18  test/validation.test.ts
+9002203c043af2f66fff88472d9cebb5d0f67b288ab70ae4b3e205fe9f38f7e8  scripts/packed.mjs
+566d07be069e6415508c9487126c7eb1f581863ca754e98ea5d32584f5fce593  chobantonov-jsonforms-extended-core-0.0.0-pilot19b.tgz

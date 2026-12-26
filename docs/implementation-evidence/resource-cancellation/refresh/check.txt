@@ -1,0 +1,195 @@
+
+> @chobantonov/jsonforms-extended-core@0.0.0 check jsonforms-extended-core
+> pnpm lint && pnpm check-format && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm test:packed && fallow dead-code && fallow dupes && fallow health
+
+
+> @chobantonov/jsonforms-extended-core@0.0.0 lint jsonforms-extended-core
+> vp lint .
+
+
+> @chobantonov/jsonforms-extended-core@0.0.0 check-format jsonforms-extended-core
+> vp fmt --check .
+
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 122ms on 90 files using 10 threads.
+
+> @chobantonov/jsonforms-extended-core@0.0.0 typecheck jsonforms-extended-core
+> tsc --noEmit
+
+
+> @chobantonov/jsonforms-extended-core@0.0.0 test:coverage jsonforms-extended-core
+> vp test run --coverage
+
+
+ RUN  v5.1.1 jsonforms-extended-core
+      Coverage enabled with v8
+
+
+ Test Files  17 passed (17)
+      Tests  167 passed (167)
+   Start at  06:34:41
+   Duration  451ms (transform 34%, import 34%, worker 19%, tests 14%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   96.17 |    92.39 |   99.55 |   97.75 |
+ src/color         |   94.73 |    86.17 |     100 |   96.69 |
+  channels.ts      |   89.79 |     62.5 |     100 |   95.45 | 30-31
+  parse.ts         |   96.55 |    92.45 |     100 |   96.29 | 105,110
+ src/composition   |   96.07 |    95.69 |     100 |   97.71 |
+  arrayShell.ts    |   98.43 |    97.05 |     100 |     100 | 72,173
+  ...ionRegions.ts |   91.93 |    95.38 |     100 |   92.59 | 100-101,111-112
+  itemActions.ts   |   98.52 |    98.41 |     100 |     100 | 85
+  ...lTemplates.ts |      90 |    76.92 |     100 |     100 | 10-27
+ src/icu           |    99.2 |    95.18 |     100 |   99.15 |
+  catalog.ts       |     100 |    90.47 |     100 |     100 | 61,114
+  message.ts       |   98.88 |    96.77 |     100 |   98.83 | 56
+ src/layout        |   99.05 |    94.73 |     100 |   98.95 |
+  ...inerSizing.ts |   97.91 |    94.64 |     100 |   97.87 | 21
+  context.ts       |   98.78 |    88.33 |     100 |   98.59 | 173
+ src/localization  |     100 |    96.77 |     100 |     100 |
+  lookup.ts        |     100 |    96.77 |     100 |     100 | 51
+ src/numeric       |     100 |    93.15 |     100 |     100 |
+  index.ts         |     100 |    93.15 |     100 |     100 | 90-92,114,119,122
+ src/resources     |   93.18 |    89.12 |   98.79 |   96.41 |
+  interactions.ts  |    92.7 |    85.89 |   95.23 |   93.18 | ...44,151,164,194
+  json.ts          |   79.31 |    83.33 |     100 |      88 | 15,28,45
+  overlayPolicy.ts |   98.11 |    95.71 |     100 |   97.82 | 60
+  query.ts         |    92.3 |    86.58 |     100 |     100 | ...25,148,176-186
+  session.ts       |   95.12 |       91 |     100 |   97.27 | 63,128,134
+  snapshots.ts     |     100 |     90.9 |     100 |     100 | 23
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 96.17% ( 1158/1204 )
+Branches     : 92.39% ( 1008/1091 )
+Functions    : 99.55% ( 226/227 )
+Lines        : 97.75% ( 1046/1070 )
+================================================================================
+
+> @chobantonov/jsonforms-extended-core@0.0.0 build jsonforms-extended-core
+> vp build && tsc -p tsconfig.build.json && node scripts/commonjs-declarations.mjs
+
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/layout/index.js      0.32 kB │ gzip:  0.23 kB
+dist/lookup-KQr2O1Hz.js   1.06 kB │ gzip:  0.52 kB
+dist/layout-BD6gmZ4X.js   7.11 kB │ gzip:  2.62 kB
+dist/index.js            30.88 kB │ gzip:  9.77 kB
+dist/icu/index.js        41.19 kB │ gzip: 10.33 kB
+
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/layout/index.cjs      0.46 kB │ gzip: 0.28 kB
+dist/lookup-ybohNJSg.cjs   1.00 kB │ gzip: 0.46 kB
+dist/layout-AcB5gECd.cjs   6.41 kB │ gzip: 2.36 kB
+dist/index.cjs            23.97 kB │ gzip: 8.55 kB
+dist/icu/index.cjs        30.48 kB │ gzip: 9.16 kB
+
+✓ built in 45ms
+
+> @chobantonov/jsonforms-extended-core@0.0.0 test:packed jsonforms-extended-core
+> publint && node scripts/packed.mjs
+
+Running publint v0.3.25 for @chobantonov/jsonforms-extended-core...
+Packing files with `pnpm pack`...
+Linting...
+All good!
+loaded config: jsonforms-extended-core/.fallowrc.json
+  26 entry points detected (19 plugin, 7 package.json)
+
+✓ No issues found (0.04s)
+loaded config: jsonforms-extended-core/.fallowrc.json
+note: skipped 17 files matching default duplicates ignores
+  (--explain-skipped for the list)
+
+✓ No code duplication found (0.01s)
+loaded config: jsonforms-extended-core/.fallowrc.json
+note: using auto-detected coverage at jsonforms-extended-core/coverage/coverage-final.json; pass --coverage explicitly for deterministic CI scores
+note: hotspot analysis skipped: the current branch has no commits yet
+
+● Health score: 90 A
+  Deductions: unit size -10.0
+
+■ Metrics: 6,478 LOC · dead files 0.0% · dead exports 0.0% · avg cyclomatic 2.5 · p90 cyclomatic 6 · maintainability 91.7 (good) · 0 churn hotspots · duplication 0.0%
+  Cyclomatic units: functions 482, module scopes 2, templates 0
+  Module scope: max cyclomatic 9; included in metrics, not function findings
+
+  Function size: 73% low · 17% medium · 7% high · 4% very high  (1-15 / 16-30 / 31-60 / >60 LOC)
+  Parameters:    90% low · 8% medium · 2% high · 0% very high  (0-2 / 3-4 / 5-6 / >=7 params)
+
+● Large functions (10 shown, 17 total)
+  test/resources.test.ts
+    :71 describe("authorized resource observations")  249 lines
+  src/layout/context.ts
+    :16 createLayoutContext  173 lines
+  test/resourceInteractions.test.ts
+    :79 describe("resource interaction owner")  162 lines
+  src/resources/session.ts
+    :148 bind  135 lines
+  test/itemActions.test.ts
+    :29 describe("item action placement")  123 lines
+  src/composition/collectionRegions.ts
+    :48 expandCollectionRegions  114 lines
+  test/resourceCancellation.test.ts
+    :66 <arrow>  110 lines
+  src/composition/arrayShell.ts
+    :97 expandComposedArrayShell  107 lines
+  test/composition.test.ts
+    :24 describe("composed array shell expansion")  103 lines
+  test/group.test.ts
+    :16 describe("Group 1.0 placement")  102 lines
+  Functions exceeding 60 lines of code (very high risk)
+  https://fallow.tools/docs/explanations/health/#unit-size
+  use --top 17 to see all
+
+● File health scores (46 files) · sorted by triage concern
+
+   93.3    test/resourceInteractions.test.ts               risk
+            255 LOC    0 fan-in    1 fan-out    0% dead  0.13 density  26.5 risk
+
+   91.2    test/portableContract.test.ts                   risk
+            206 LOC    0 fan-in    1 fan-out    0% dead  0.20 density  21.8 risk
+
+   83.4    src/resources/json.ts                           risk
+             48 LOC    3 fan-in    1 fan-out    0% dead  0.48 density  18.5 risk
+
+   93.9    test/resourceCancellation.test.ts               risk
+            176 LOC    0 fan-in    1 fan-out    0% dead  0.11 density  17.6 risk
+
+   86.1    src/resources/query.ts                          risk
+            250 LOC    1 fan-in    3 fan-out    0% dead  0.28 density  17.0 risk
+
+   87.3    src/layout/itemSizing.ts                        risk
+            218 LOC    1 fan-in    3 fan-out    0% dead  0.24 density  17.0 risk
+
+   84.8    src/composition/itemActions.ts                  risk
+            119 LOC    1 fan-in    2 fan-out    0% dead  0.36 density  14.0 risk
+
+   93.3    test/composition.test.ts                        risk
+            165 LOC    0 fan-in    1 fan-out    0% dead  0.13 density  13.8 risk
+
+   94.2    test/resources.test.ts                          risk
+            320 LOC    0 fan-in    1 fan-out    0% dead  0.10 density  13.8 risk
+
+   84.9    src/resources/interactions.ts                   risk
+            232 LOC    1 fan-in    3 fan-out    0% dead  0.32 density  13.2 risk
+
+  ... and 36 more files (--format json for full list)
+
+  Sorted by triage concern: the larger of low-MI concern and CRAP risk. The risk
+  / structure tag marks which one placed each file. MI reflects complexity,
+  coupling, and dead code; risk reflects untested complexity (CRAP) and can
+  diverge from MI. Risk: low <15, moderate 15-30, high >=30. CRAP from Istanbul
+  coverage data (226/482 functions matched).
+  https://fallow.tools/docs/explanations/health/#file-health-scores
+
+✓ 0 above threshold · 482 analyzed · maintainability 91.7 (good) (0.06s)

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.fallow/
+.pnpm-store/
+*.tgz
+*.log
+.DS_Store
+.vite/

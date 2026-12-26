@@ -1,0 +1,174 @@
+{
+  "id": "resource-active-cancellation",
+  "section": "32.2 and 32.4",
+  "input": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "reviewer": {
+          "type": "string"
+        }
+      }
+    },
+    "uischema": {
+      "type": "VerticalLayout",
+      "$resources": {
+        "users": {
+          "source": "workflow.assignees"
+        }
+      },
+      "elements": [
+        {
+          "type": "Control",
+          "scope": "#/properties/reviewer",
+          "i18n": "reviewer",
+          "options": {
+            "items": [],
+            "loading": false,
+            "error": null
+          },
+          "$dynamic": [
+            {
+              "overlay": {
+                "options": {
+                  "loading": {
+                    "bind": "resources.users.isFetching"
+                  },
+                  "error": {
+                    "bind": "resources.users.error"
+                  }
+                }
+              }
+            },
+            {
+              "when": {
+                "expression": "resources.users.hasData"
+              },
+              "overlay": {
+                "options": {
+                  "items": {
+                    "bind": "resources.users.data"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Button",
+          "label": "refresh",
+          "action": "jsonformsExtended.resource.refresh",
+          "params": {
+            "resource": "users"
+          }
+        },
+        {
+          "type": "Button",
+          "label": "retry",
+          "action": "jsonformsExtended.resource.retry",
+          "params": {
+            "resource": "users"
+          }
+        }
+      ]
+    },
+    "config": {
+      "jsonformsExtended": {
+        "resources": {
+          "enabled": true
+        },
+        "dynamic": {
+          "enabled": true
+        }
+      }
+    },
+    "data": {
+      "reviewer": "u1"
+    },
+    "providerResult": [
+      {
+        "value": "u1",
+        "label": "Alex"
+      }
+    ],
+    "privateFailureDetail": "untrusted provider detail",
+    "cases": [
+      {
+        "id": "initial",
+        "firstRead": "hold",
+        "commandAfterCancellation": "refresh"
+      },
+      {
+        "id": "refresh",
+        "firstRead": "succeed",
+        "commandToCancel": "refresh",
+        "commandAfterCancellation": "refresh"
+      },
+      {
+        "id": "retry",
+        "firstRead": "fail",
+        "commandToCancel": "retry",
+        "commandAfterCancellation": "retry"
+      }
+    ],
+    "actions": [
+      "Mount each case independently with an approved provider, no cached result, no automatic retries and separately held requests. Count form data writes from mount.",
+      "Leave the initial read pending for hold. For succeed, resolve it with providerResult. For fail, reject it with privateFailureDetail and verify the error contains only a safe message and optional safe code. Record the settled snapshot after success or failure.",
+      "If commandToCancel is present, activate that Button and hold the resulting request. Verify the current snapshot is fetching.",
+      "Have the provider signal cancellation of the outstanding read through the runtime cancellation mechanism. Keep the consumer, authorization, provider identity and query unchanged. Wait for settlement and compare the required snapshot members.",
+      "Activate commandAfterCancellation once, wait for its new request, resolve it with providerResult and inspect the snapshot, visible selection, request count and form data."
+    ]
+  },
+  "expected": {
+    "afterCancellation": {
+      "initial": {
+        "status": "idle",
+        "hasData": false,
+        "isFetching": false,
+        "data": null,
+        "error": null
+      },
+      "refresh": {
+        "status": "success",
+        "hasData": true,
+        "isFetching": false,
+        "data": [
+          {
+            "value": "u1",
+            "label": "Alex"
+          }
+        ],
+        "error": null
+      },
+      "retry": {
+        "status": "error",
+        "hasData": false,
+        "isFetching": false,
+        "data": null
+      }
+    },
+    "retryErrorEqualsPriorSanitizedError": true,
+    "privateFailureDetailExposed": false,
+    "commandAfterCancellationOperable": true,
+    "totalReadsAfterRecovery": {
+      "initial": 2,
+      "refresh": 3,
+      "retry": 3
+    },
+    "afterRecovery": {
+      "status": "success",
+      "hasData": true,
+      "isFetching": false,
+      "data": [
+        {
+          "value": "u1",
+          "label": "Alex"
+        }
+      ],
+      "error": null
+    },
+    "visibleSelectionAfterRecovery": "Alex",
+    "storedSelectionThroughout": "u1",
+    "writesPerCase": 0
+  }
+}

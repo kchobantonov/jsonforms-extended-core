@@ -1,0 +1,45 @@
+import { resolveBooleanOption } from '../options/boolean.js';
+
+/** Resolve authored booleans before renderer-specific defaults. */
+export function resolveClearable(
+  options: { clearable?: unknown } | undefined,
+  config: Record<string, unknown> | undefined,
+  presentationDefault: boolean,
+): boolean {
+  return resolveBooleanOption(
+    options?.clearable,
+    config?.clearable,
+    presentationDefault,
+  );
+}
+
+/** The caller supplies authored options, before upstream defaults are injected. */
+export function resolveRestrict(
+  options: { restrict?: unknown } | undefined,
+  config: Record<string, unknown> | undefined,
+): boolean {
+  return resolveBooleanOption(options?.restrict, config?.restrict, true);
+}
+
+/** A checkbox group is cleared in one write, with the ordinary array limits. */
+export function canClearCheckboxGroup(
+  data: unknown,
+  restrict: boolean,
+  minItems?: number,
+): boolean {
+  return (
+    Array.isArray(data) &&
+    data.length > 0 &&
+    (!restrict || (minItems ?? 0) <= 0)
+  );
+}
+
+/** Show actual imported JSON data without making it a selectable option. */
+export function choiceValueText(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}

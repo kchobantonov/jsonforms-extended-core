@@ -1,0 +1,31 @@
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.1.1 jsonforms-extended-core
+
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > restores the initial snapshot and admits one fresh read 4ms
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > restores the refresh snapshot and admits one fresh read 1ms
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > restores the retry snapshot and admits one fresh read 1ms
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > recognizes a Node transport abort without treating an error message as cancellation 1ms
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > sanitizes non-platform failures without trusting name fields 0 0ms
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > sanitizes non-platform failures without trusting name fields 1 0ms
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > sanitizes non-platform failures without trusting name fields 2 0ms
+ ✓ test/resourceCancellation.test.ts > resource-active-cancellation > ignores retired aborts and reports exceptions from result validation 0ms
+ ✓ test/resources.test.ts > authorized resource observations > publishes all five fields and preserves successful null and refresh failure 3ms
+ ✓ test/resources.test.ts > authorized resource observations > ignores obsolete A after A to B to A, even when transport does not honor abort 1ms
+ ✓ test/resources.test.ts > authorized resource observations > shares structurally equal authorized params without sharing disposal or cancellation 1ms
+ ✓ test/resources.test.ts > authorized resource observations > reauthorizes before cache exposure and immediately revokes old data 1ms
+ ✓ test/resources.test.ts > authorized resource observations > rejects invalid parameters before calling the authorized loader and keeps missing inputs idle 1ms
+ ✓ test/resources.test.ts > authorized resource observations > limits responses and requests while allowing explicit cancel to restore settled state 0ms
+ ✓ test/resources.test.ts > authorized resource observations > times out and ignores the late completion 2ms
+ ✓ test/resourceInteractions.test.ts > resource interaction owner > offers refresh only for a settled, still attached authorization 2ms
+ ✓ test/resourceInteractions.test.ts > resource interaction owner > rejects protected and undeclared inputs, debounces and discards the obsolete response 9ms
+ ✓ test/resourceInteractions.test.ts > resource interaction owner > retains current authorized data during an append and publishes one accumulated result 1ms
+ ✓ test/resourceInteractions.test.ts > resource interaction owner > replaces numbered pages, preserves unknown totals and prevents revoked publication 0ms
+ ✓ test/resourceInteractions.test.ts > resource interaction owner > restores the last page only for an aborted refresh and reports malformed replacement results 1ms
+ ✓ test/resourceInteractions.test.ts > resource interaction owner > resets interaction state on declarative input changes and rejects malformed page metadata 2ms
+ ✓ test/resourceInteractions.test.ts > rejects direct session interaction overrides even when the adapter bypasses the interaction controller 1ms
+
+ Test Files  3 passed (3)
+      Tests  22 passed (22)
+   Start at  06:34:37
+   Duration  204ms (transform 65%, import 21%, tests 11%, worker 3%)

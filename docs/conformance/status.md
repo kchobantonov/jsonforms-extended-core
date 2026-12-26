@@ -1,0 +1,29 @@
+# Shared TypeScript core conformance status
+
+## Standalone baseline
+
+All 169 tests passed using the [test-only fixture snapshot](../../README.md#getting-started). The React and Svelte source comparisons matched Group, row and default Spacer results. These comparisons do not mount renderers.
+
+## Installed 151-case spec checkpoint
+
+The full local check passed on the 151-case spec pin. All 167 tests passed.
+Coverage reached 96.17% statements, 92.39% branches, 99.55% functions and
+97.75% lines. Lint, formatting, types, packed ESM and CommonJS consumption,
+and Fallow passed. The spec pin is a development dependency. The runtime
+dependency graph is unchanged.
+[Complete local check](../implementation-evidence/installed-151/check.log.gz)
+
+## Verified checkpoint
+
+The 145-vector release rehearsal passed 157 tests, Fallow, and packed ESM
+and CJS consumers. Toolkit coverage measured 95.53% statements, 90.56%
+branches, 98.65% functions and 97.16% lines. The frozen offline install
+changed only the spec test dependency. React, Svelte and Vue use the local
+color-profile core archive.
+Release rehearsal · [Input hashes](../implementation-evidence/release-review/category-reference-inputs.sha256) · [Color parity](../implementation-evidence/color-profile/README.md)
+
+## Next checkpoint
+
+Pin the approved published spec, verify a clean checkout and review the initial repository and release destinations. [Release review](https://github.com/kchobantonov/jsonforms-extended-spec/blob/master/review/release-readiness.md#shared-core-first-release)
+
+See the [checkpoint history](checkpoint-history.md) and [implementation plan](implementation-plan.md).
