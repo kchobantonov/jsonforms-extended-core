@@ -47,3 +47,20 @@ export function choiceValueText(value: unknown): string | undefined {
 export * from './arrayErrors.js';
 export * from './arrayMutation.js';
 export * from './arraySelection.js';
+
+/** A boolean constant constrains validation and retains the default Boolean editor. */
+export function isBooleanConstantSchema(schema: {
+  type?: unknown;
+  const?: unknown;
+  enum?: unknown;
+  oneOf?: unknown;
+}): boolean {
+  const type = schema.type;
+  return (
+    (type === 'boolean' ||
+      (Array.isArray(type) && type.length === 1 && type[0] === 'boolean')) &&
+    typeof schema.const === 'boolean' &&
+    schema.enum === undefined &&
+    schema.oneOf === undefined
+  );
+}

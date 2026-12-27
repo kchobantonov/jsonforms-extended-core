@@ -2,11 +2,40 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   canClearCheckboxGroup,
   choiceValueText,
+  isBooleanConstantSchema,
   resolveClearable,
   resolveRestrict,
 } from '../../src/index.js';
 
 describe('portable choice behavior', () => {
+  it('recognizes Boolean constants while preserving explicit choice schemas', () => {
+    expect(isBooleanConstantSchema({ type: 'boolean', const: true })).toBe(
+      true,
+    );
+    expect(isBooleanConstantSchema({ type: ['boolean'], const: false })).toBe(
+      true,
+    );
+    expect(isBooleanConstantSchema({ type: 'boolean' })).toBe(false);
+    expect(
+      isBooleanConstantSchema({ type: ['boolean', 'null'], const: false }),
+    ).toBe(false);
+    expect(isBooleanConstantSchema({ type: 'string', const: 'true' })).toBe(
+      false,
+    );
+    expect(isBooleanConstantSchema({ type: 'boolean', const: 'true' })).toBe(
+      false,
+    );
+    expect(
+      isBooleanConstantSchema({ type: 'boolean', const: true, enum: [true] }),
+    ).toBe(false);
+    expect(
+      isBooleanConstantSchema({
+        type: 'boolean',
+        const: true,
+        oneOf: [{ const: true }],
+      }),
+    ).toBe(false);
+  });
   it('resolves the local boolean, global boolean and presentation default in order', () => {
     expect(
       resolveClearable({ clearable: false }, { clearable: true }, true),
