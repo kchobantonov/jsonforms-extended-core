@@ -1,8 +1,8 @@
 # Shared TypeScript core implementation plan
 
-See the [current status](status.md) and [checkpoint history](checkpoint-history.md).
+See the [current status](status.md).
 
-Use [the common process](https://github.com/kchobantonov/jsonforms-extended-spec/blob/master/docs/conformance-verification.md) and [reuse analysis](reuse-assessment.md).
+Use [the common process](https://github.com/kchobantonov/jsonforms-extended-spec/blob/master/docs/conformance-verification.md) and [reuse analysis](history/reuse-assessment.md).
 The sibling `jsonforms-extended-core` owns framework-independent TypeScript
 behavior. React, Svelte and Vue use the local color-profile archive, the Svelte
 editor uses pilot18, and Lit uses pilot17. Capture and pin the source, test and
