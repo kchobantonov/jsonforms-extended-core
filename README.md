@@ -213,3 +213,19 @@ literal JSON Pointer segments. `selectValidationSummary` selects each eligible
 diagnostic occurrence under the bound scopes, even when scopes overlap. Renderer
 adapters provide the JSON Forms translators, active UI-schema labels, and native
 disclosure and focus handling.
+
+## Remote collection browsing
+
+Use `createCollectionBrowser` with a host-registered `CollectionProvider`.
+The controller holds one page and requests a bounded field projection. Dispose
+it when the collection becomes inactive. The provider owns authorization and
+transport. Snapshots belong to the presentation layer and stay out of form data.
+
+### Remote page presentation
+
+Use `collectionPageSize`, `collectionPageControl`, and
+`collectionPageSchema` to prepare an isolated read-only form. Use
+`collectionPageData` to project the requested fields and
+`collectionPageView` for the current page, navigation and host Add/Edit
+callbacks. A retained edit callback cannot act on a page that has since
+changed or been disposed. The host still owns data access and record forms.

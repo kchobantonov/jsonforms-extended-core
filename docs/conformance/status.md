@@ -27,3 +27,11 @@ Release rehearsal · [Input hashes](../implementation-evidence/release-review/ca
 Pin the approved published spec, verify a clean checkout and review the initial repository and release destinations. [Release review](https://github.com/kchobantonov/jsonforms-extended-spec/blob/master/review/release-readiness.md#shared-core-first-release)
 
 See the [checkpoint history](checkpoint-history.md) and [implementation plan](implementation-plan.md).
+
+## Shared collection policy
+
+React and Svelte consume the candidate archive for page projection, local
+and remote pagination, and action ownership. The shared package passed 178
+tests, Fallow, and packed ESM and CommonJS consumers. Production coverage
+was 95.94% statements, 91.45% branches, 98.87% functions, and 97.59% lines.
+The initial release candidate is 0.1.0.
