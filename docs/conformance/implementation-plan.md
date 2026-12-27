@@ -17,7 +17,7 @@ verification plan.
 - src/layout/context.ts owns Group placement, omitted template children and
   occurrence provenance in per-context weak collections. src/layout/sizing.ts
   resolves layout defaults, span arithmetic, constraints and diagnostic codes.
-- The [pilot17 report](../implementation-evidence/pilot17/README.md)
+- The [pilot17 report](https://github.com/kchobantonov/jsonforms-extended-core/blob/408b37c147c67a3a729bd6e8f9bf5895575a760c/docs/implementation-evidence/pilot17/README.md)
   records 98 tests, production coverage and package checks. Consume the same
   spec JSON in shared helper and renderer tests. Keep framework interaction,
   lifecycle, widgets and editor history in the respective adapters.
@@ -34,7 +34,7 @@ verification plan.
    against trusted local sources. Keep the source comparisons distinct from
    upstream registry tests. Record initial and incremental build times, compressed
    size, imports and host dependency resolution.
-2. Extend test/group.test.ts and test/sizing.test.ts with the portable
+2. Extend test/layout/group.test.ts and test/layout/sizing.test.ts with the portable
    `group.first-owner`, `span-gap` and `spacer-parent-default` inputs. Assert
    source ownership through duplicate references, omission, overlay replacement,
    two independent previews, reorder and reset. Check zero, invalid values, grid

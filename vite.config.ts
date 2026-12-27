@@ -6,6 +6,9 @@ export default defineConfig({
         index: 'src/index.ts',
         'layout/index': 'src/layout/index.ts',
         'icu/index': 'src/icu/index.ts',
+        'ajv-transform/index': 'src/ajv-transform/index.ts',
+        'signature/index': 'src/signature/index.ts',
+        'webcomponent/index': 'src/webcomponent/index.ts',
       },
       formats: ['es', 'cjs'],
       fileName: (format, name) => name + (format === 'cjs' ? '.cjs' : '.js'),
@@ -164,6 +167,13 @@ export default defineConfig({
           jest: true,
           vitest: true,
         },
+      },
+      {
+        files: [
+          'src/webcomponent/**/*.ts',
+          'test/webcomponent/webComponentFonts.test.ts',
+        ],
+        env: { browser: true },
       },
       {
         files: ['**/*.{js,cjs,mjs}'],

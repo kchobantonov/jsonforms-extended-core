@@ -1,0 +1,357 @@
+import { resolveBooleanOption } from '../options/boolean.js';
+
+export type ConditionalDiagnostic =
+  | 'conditional.evaluationFailed'
+  | 'conditional.referenceFailed';
+
+export interface ConditionalProjection<Schema> {
+  schema: Schema;
+  known: Set<string>;
+  diagnostics: string[];
+}
+
+export function conditionalFieldsEnabled(
+  ui: { options?: Record<string, unknown> },
+  config: unknown,
+) {
+  const configured = (
+    config as
+      | { jsonformsExtended?: { conditionalFields?: unknown } }
+      | undefined
+  )?.jsonformsExtended?.conditionalFields;
+  return resolveBooleanOption(ui.options?.conditionalFields, configured, false);
+}
+
+interface ConditionalAdapter<Schema extends object, Validator extends object> {
+  resolveReference: (root: Schema, reference: string) => unknown;
+  evaluate: (
+    validator: Validator,
+    condition: Schema,
+    root: Schema,
+    data: unknown,
+  ) => boolean;
+  describe?: (code: ConditionalDiagnostic) => string;
+}
+
+export function createConditionalSchemaPolicy<
+  JsonSchema extends object,
+  Ajv extends object,
+>({
+  resolveReference,
+  evaluate,
+  describe = (code) => code,
+}: ConditionalAdapter<JsonSchema, Ajv>) {
+  type Schema = {
+    $ref?: string;
+    properties?: Record<string, JsonSchema | boolean>;
+    required?: string[];
+    allOf?: Schema[];
+    if?: JsonSchema | boolean;
+    then?: Schema;
+    else?: Schema;
+    dependencies?: Record<string, Schema | string[]>;
+  };
+  /** Missing references remain discoverable so projection can report their diagnostic. */
+  function referenceHasFields(
+    schema: Schema,
+    root: JsonSchema,
+    scan: (input: unknown) => boolean,
+  ) {
+    if (!schema.$ref) return false;
+    try {
+      const resolved = resolveReference(root, schema.$ref);
+      return resolved === undefined || scan(resolved);
+    } catch {
+      return true;
+    }
+  }
+  function declaresConditionalFields(schema: Schema) {
+    return (
+      (schema.if !== undefined &&
+        (schema.then !== undefined || schema.else !== undefined)) ||
+      Object.keys(schema.dependencies ?? {}).length > 0
+    );
+  }
+
+  /** An opted-in allOf may declare fields even without a condition. */
+  function hasAllOfFields(
+    input: unknown,
+    root: JsonSchema,
+    seen = new Set<object>(),
+  ): boolean {
+    if (!input || typeof input !== 'object' || seen.has(input)) return false;
+    seen.add(input);
+    const schema = input as Schema;
+    if (
+      Object.keys(schema.properties ?? {}).length > 0 ||
+      (schema.required?.length ?? 0) > 0
+    )
+      return true;
+    if (
+      referenceHasFields(schema, root, (resolved) =>
+        hasAllOfFields(resolved, root, seen),
+      )
+    )
+      return true;
+    return (schema.allOf ?? []).some((part) =>
+      hasAllOfFields(part, root, seen),
+    );
+  }
+
+  function scanConditionalFields(
+    input: unknown,
+    seen = new Set<object>(),
+    root: JsonSchema = input as JsonSchema,
+  ): boolean {
+    if (!input || typeof input !== 'object' || seen.has(input)) return false;
+    seen.add(input);
+    const schema = input as Schema;
+    if (
+      referenceHasFields(schema, root, (resolved) =>
+        scanConditionalFields(resolved, seen, root),
+      )
+    )
+      return true;
+    return (
+      declaresConditionalFields(schema) ||
+      (schema.allOf ?? []).some(
+        (part) =>
+          scanConditionalFields(part, seen, root) || hasAllOfFields(part, root),
+      )
+    );
+  }
+
+  const searches = new WeakMap<object, WeakMap<object, boolean>>();
+  /** Cache completed searches by immutable schema and original reference context. */
+  function hasConditionalFields(
+    input: unknown,
+    seen?: Set<object>,
+    root: JsonSchema = input as JsonSchema,
+  ): boolean {
+    if (!input || typeof input !== 'object') return false;
+    if (seen) return scanConditionalFields(input, seen, root);
+    let entries = searches.get(root);
+    if (!entries) searches.set(root, (entries = new WeakMap()));
+    const cached = entries.get(input);
+    if (cached !== undefined) return cached;
+    const found = scanConditionalFields(input, new Set(), root);
+    entries.set(input, found);
+    return found;
+  }
+  const authoredSchemas = new WeakMap<JsonSchema, JsonSchema>();
+  const authoredConditionalSchema = (schema: JsonSchema): JsonSchema =>
+    authoredSchemas.get(schema) ?? schema;
+
+  type ConditionalVisit = readonly [Schema | string[], boolean];
+  interface ConditionalDecisions {
+    visits: ConditionalVisit[];
+    diagnostics: string[];
+  }
+  function conditionalMatch(
+    ajv: Ajv,
+    condition: JsonSchema | boolean,
+    root: JsonSchema,
+    data: unknown,
+    diagnostics: Set<string>,
+  ) {
+    try {
+      return typeof condition === 'boolean'
+        ? condition
+        : evaluate(ajv, condition, root, data);
+    } catch {
+      diagnostics.add(describe('conditional.evaluationFailed'));
+      return undefined;
+    }
+  }
+  function conditionalReference(
+    current: Schema,
+    root: JsonSchema,
+    diagnostics: Set<string>,
+  ): unknown {
+    if (!current.$ref) return undefined;
+    try {
+      const resolved = resolveReference(root, current.$ref);
+      if (resolved !== undefined) return resolved;
+    } catch {
+      /* Report a missing or invalid resource through the same public diagnostic. */
+    }
+    diagnostics.add(describe('conditional.referenceFailed'));
+    return undefined;
+  }
+  /** Visit both active and inactive branches so authored inactive field names remain known. */
+  function collectDecisions(
+    schema: JsonSchema,
+    root: JsonSchema,
+    data: unknown,
+    ajv: Ajv,
+  ): ConditionalDecisions {
+    const visits: ConditionalVisit[] = [];
+    const diagnostics = new Set<string>();
+    const activePath = new Set<object>();
+    const present = (name: string) =>
+      data !== null && typeof data === 'object' && Object.hasOwn(data, name);
+    const visitDependencies = (
+      current: Schema,
+      active: boolean,
+      visit: (input: unknown, active: boolean) => void,
+    ) => {
+      for (const [name, dependency] of Object.entries(
+        current.dependencies ?? {},
+      )) {
+        const enabled = active && present(name);
+        if (Array.isArray(dependency)) visits.push([dependency, enabled]);
+        else visit(dependency, enabled);
+      }
+    };
+    const visitBranches = (
+      current: Schema,
+      active: boolean,
+      visit: (input: unknown, active: boolean) => void,
+    ) => {
+      if (current.if !== undefined) {
+        const matches = active
+          ? conditionalMatch(ajv, current.if, root, data, diagnostics)
+          : undefined;
+        visit(current.then, active && matches === true);
+        visit(current.else, active && matches === false);
+      }
+    };
+    const visit = (input: unknown, active: boolean) => {
+      if (!input || typeof input !== 'object' || activePath.has(input)) return;
+      activePath.add(input);
+      const current = input as Schema;
+      visits.push([current, active]);
+      visit(conditionalReference(current, root, diagnostics), active);
+      for (const part of current.allOf ?? []) visit(part, active);
+      visitBranches(current, active, visit);
+      visitDependencies(current, active, visit);
+      activePath.delete(input);
+    };
+    visit(schema, true);
+    return { visits, diagnostics: [...diagnostics] };
+  }
+  function mergeProperty(
+    prior: JsonSchema | boolean | undefined,
+    value: JsonSchema | boolean,
+  ): JsonSchema | boolean {
+    if (prior === undefined) return value;
+    return {
+      ...(typeof prior === 'object' ? prior : {}),
+      ...(typeof value === 'object' ? value : {}),
+      allOf: [prior, value],
+    } as JsonSchema;
+  }
+  function buildProjection(
+    schema: JsonSchema,
+    decisions: ConditionalDecisions,
+  ): ConditionalProjection<JsonSchema> {
+    const properties: Record<string, JsonSchema | boolean> =
+      Object.create(null);
+    const known = new Set<string>();
+    const required = new Set<string>();
+    for (const [current, active] of decisions.visits) {
+      if (Array.isArray(current)) {
+        if (active) current.forEach((name) => required.add(name));
+        continue;
+      }
+      for (const [name, value] of Object.entries(current.properties ?? {})) {
+        known.add(name);
+        if (active) properties[name] = mergeProperty(properties[name], value);
+      }
+      if (active) current.required?.forEach((name) => required.add(name));
+    }
+    const projected = {
+      ...schema,
+      properties,
+      required: [...required],
+    } as JsonSchema & Schema;
+    for (const key of [
+      '$ref',
+      'if',
+      'then',
+      'else',
+      'dependencies',
+      'allOf',
+    ] as const)
+      delete projected[key];
+    authoredSchemas.set(projected, authoredConditionalSchema(schema));
+    return { schema: projected, known, diagnostics: decisions.diagnostics };
+  }
+  function sameDecisions(
+    a: ConditionalDecisions,
+    b: ConditionalDecisions,
+  ): boolean {
+    return (
+      a.visits.length === b.visits.length &&
+      a.visits.every(
+        ([node, active], index) =>
+          node === b.visits[index][0] && active === b.visits[index][1],
+      ) &&
+      a.diagnostics.length === b.diagnostics.length &&
+      a.diagnostics.every((message, index) => message === b.diagnostics[index])
+    );
+  }
+  type ConditionalInputs = {
+    schema: JsonSchema;
+    root: JsonSchema;
+    ajv: Ajv;
+    data: unknown;
+  };
+  function sameContext(
+    a: ConditionalInputs | undefined,
+    b: ConditionalInputs,
+  ): boolean {
+    return Boolean(
+      a && a.schema === b.schema && a.root === b.root && a.ajv === b.ajv,
+    );
+  }
+  /** A bounded presentation cache per rendered object. Conditions still use current data. */
+  function createConditionalProjector(options?: { immutableData?: boolean }) {
+    let previous:
+      | {
+          schema: JsonSchema;
+          root: JsonSchema;
+          ajv: Ajv;
+          data: unknown;
+          decisions: ConditionalDecisions;
+          result: ConditionalProjection<JsonSchema>;
+        }
+      | undefined;
+    return (
+      schema: JsonSchema,
+      root: JsonSchema,
+      data: unknown,
+      ajv: Ajv,
+    ): ConditionalProjection<JsonSchema> => {
+      const input = { schema, root, data, ajv };
+      const same = sameContext(previous, input);
+      // Immutable host snapshots let repeated reads reuse their evaluation.
+      if (options?.immutableData && same && previous!.data === data)
+        return previous!.result;
+      const decisions = collectDecisions(schema, root, data, ajv);
+      if (same && sameDecisions(decisions, previous!.decisions)) {
+        previous!.data = data;
+        return previous!.result;
+      }
+      const result = buildProjection(schema, decisions);
+      previous = { schema, root, ajv, data, decisions, result };
+      return result;
+    };
+  }
+  /** Presentation only; original document validation remains authoritative. */
+  function projectConditionalFields(
+    schema: JsonSchema,
+    root: JsonSchema,
+    data: unknown,
+    ajv: Ajv,
+  ) {
+    return createConditionalProjector()(schema, root, data, ajv);
+  }
+
+  return {
+    authoredConditionalSchema,
+    hasConditionalFields,
+    createConditionalProjector,
+    projectConditionalFields,
+  };
+}

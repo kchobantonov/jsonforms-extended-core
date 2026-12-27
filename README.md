@@ -13,7 +13,7 @@ Build locally with Node 22 or newer and pnpm 10.28.2. Run `pnpm install --frozen
 `pnpm check` and `pnpm pack`. Install the resulting archive in a test consumer.
 The first minor release is pending. Tests use a snapshot of the
 [spec conformance fixtures](https://github.com/kchobantonov/jsonforms-extended-spec/tree/9c2e96fa2be29abaa7f0920bddecb952942cd696/conformance)
-in `test/fixtures`, including only the four behavior cases exercised here.
+in `test/fixtures`.
 These files stay outside the published package. Once spec 1.4.0 is available,
 pin it as a development dependency, switch the test imports back to the
 published fixtures and remove the snapshot. See
@@ -73,6 +73,19 @@ renderer-owned key supply form catalogs first and renderer catalogs second.
 For authored text supply the form catalogs alone. The result exposes its
 matched locale and source index. Adapters own message formatting, ICU support,
 optional probes and requested-locale number/date presentation.
+
+## Dynamic path templates
+
+Use `dynamicPath` to resolve the restricted own-property grammar in an
+already prepared environment. `renderDynamicPathTemplate` expands those
+paths to scalar text. Each adapter owns expression evaluation, data
+projection, permissions and cache lifetime.
+
+## Resource choice targets
+
+Use `resourceChoiceTargets` for an opted-in resource picker and
+`resourceInteractionChoiceTargets` when it supports loading more choices.
+Both the renderer and host still approve the exact targets.
 
 ## Scoped composition
 
@@ -193,7 +206,48 @@ and the compile cache to 128 entries per lookup. A declared type contract
 validates every branch at compile time; argument values are read only from
 own data properties and only as required by the selected branch.
 
+## Dynamic UI
+
+Pass the authored element, immutable inputs and an expression evaluator to
+`resolveDynamicUi`. Use `evaluateDynamicResourceParams` to evaluate resource
+parameter leaves at the authorized invocation boundary. The shared resolver
+applies declared resource-target permissions before writing an effective UI
+property and retains descendant descriptors for later dispatch. The renderer
+owns the expression runtime and supplies its readiness signal. Keep one
+`createDynamicUiCache` per form and one resolver per mounted occurrence.
+
+## Localized text and Markdown
+
+Use `createCelTextAdapter` with the renderer's CEL environment constructor.
+This shares the text profile's numeric and temporal formatters, URI component
+encoding and locale-scoped interpretation. The renderer supplies the CEL
+engine and form translator.
+
+Use `markdownTextParams` with the renderer's parser to map annotated source
+ranges to original Markdown text tokens. Render the original tokens and
+apply the target's URL policy and native markup. The core shares the
+annotation policy and offsets.
+
+## Signature capture
+
+The optional `/signature` entry shares the browser canvas surface, PNG checks
+pen options and file-schema exclusion. The renderer owns the drawing session, authorization, storage,
+focus and markup. The default package entry remains usable without DOM types.
+
+## Web Component fonts
+
+The optional `/webcomponent` entry shares document-level font registration.
+Call `createWebComponentFonts(namespace)` once per element. Update it with the
+element's owner document and bundled and custom styles. Dispose it when the
+element disconnects. Styles shared by multiple elements keep their document
+scope and cascade position until their last custom owner disconnects.
+
 ## Isolated editor diagnostics
+
+Use `createMonacoSchemaRegistration` with one model URI per editor. Its
+structural `MonacoSchemaDefaults` input accepts the JSON language defaults
+without a runtime dependency on Monaco. Update the registration when the
+schema changes and clear the registration on disposal.
 
 `projectValidationError(error, pointer, placement)` consumes an encoded JSON
 Pointer and returns one diagnostic relative to that editor, or `undefined`

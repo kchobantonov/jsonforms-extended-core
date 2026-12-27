@@ -1,6 +1,0 @@
-5b9f989c4db364e58f121ba97258faaf01fa34cb86871c7a5457434fa8f99c41  src/options/boolean.ts
-7e2e9cd17ba2e46f4d50c479869cb727eb6eabcc07db131b5d9b00861406465d  src/choices/index.ts
-61527ff1ca2f814572efe3d4a833a0fc4292421395ae1c8f6bb6f51d788849ab  src/index.ts
-f5fc567aa68b9c3dbc5566d7a0247e4d6c40288720e8c440c66df8a89f02d867  test/boolean-options.test.ts
-c3a2f5682af3ac051a52f2900a145c411a0df48c006045b3bee1df8c6c4a129a  chobantonov-jsonforms-extended-core-0.0.0-typed-boolean.tgz
-5a60d8c5f9506a50b84873bec3fa3019a737d332f47f84f4bc94c3368070ff24  scripts/packed.mjs

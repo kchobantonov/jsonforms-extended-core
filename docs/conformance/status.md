@@ -1,5 +1,27 @@
 # Shared TypeScript core conformance status
 
+## Shared renderer cleanup
+
+Resource-choice target validation and Monaco model schema registration
+now have framework-independent implementations. Monaco adapters retain
+their component lifecycle and provide only the language service contract.
+The core also owns the dynamic path grammar, immutable environment projection,
+descriptor evaluation, overlay resolution and shared types. CEL profiles
+and Markdown parameter and annotation policies accept parsers from the
+consuming renderer. The optional browser entries share canvas rendering and
+document font registration. The shared runtime also owns Bulgarian validator
+messages, exact slider grids, cron parsing and picker state, URL policy, and
+mixed-value schema projection. Shared CEL templates, conditional fields,
+editor details and custom-element defaults use small framework adapters. The
+core also verifies temporal text in the entered offset and shares signature
+eligibility across the renderer registries. AG Grid row navigation and
+composite summary label resolution also share the same policy.
+
+Core lint, formatting, types, packed ESM and CommonJS consumption, and
+Fallow passed with 446 tests. Coverage measured 95.42% statements, 91.11%
+branches, 97.47% functions and 97.45% lines. The consumer projects track
+mounted results for each extraction independently.
+
 ## Standalone baseline
 
 All 169 tests passed using the [test-only fixture snapshot](../../README.md#getting-started). The React and Svelte source comparisons matched Group, row and default Spacer results. These comparisons do not mount renderers.
@@ -11,7 +33,7 @@ Coverage reached 96.17% statements, 92.39% branches, 99.55% functions and
 97.75% lines. Lint, formatting, types, packed ESM and CommonJS consumption,
 and Fallow passed. The spec pin is a development dependency. The runtime
 dependency graph is unchanged.
-[Complete local check](../implementation-evidence/installed-151/check.log.gz)
+[Complete local check](https://github.com/kchobantonov/jsonforms-extended-core/blob/408b37c147c67a3a729bd6e8f9bf5895575a760c/docs/implementation-evidence/installed-151/check.log.gz)
 
 ## Verified checkpoint
 
@@ -20,7 +42,7 @@ and CJS consumers. Toolkit coverage measured 95.53% statements, 90.56%
 branches, 98.65% functions and 97.16% lines. The frozen offline install
 changed only the spec test dependency. React, Svelte and Vue use the local
 color-profile core archive.
-Release rehearsal · [Input hashes](../implementation-evidence/release-review/category-reference-inputs.sha256) · [Color parity](../implementation-evidence/color-profile/README.md)
+Release rehearsal · [Input hashes](https://github.com/kchobantonov/jsonforms-extended-core/blob/408b37c147c67a3a729bd6e8f9bf5895575a760c/docs/implementation-evidence/release-review/category-reference-inputs.sha256) · [Color parity](https://github.com/kchobantonov/jsonforms-extended-core/blob/408b37c147c67a3a729bd6e8f9bf5895575a760c/docs/implementation-evidence/color-profile/README.md)
 
 ## Next checkpoint
 

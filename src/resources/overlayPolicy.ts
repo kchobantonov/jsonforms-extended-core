@@ -1,9 +1,4 @@
-import type { ResourceJson } from './types.js';
-
-export interface ResourceTarget {
-  readonly path: readonly string[];
-  readonly validate: (value: ResourceJson) => boolean;
-}
+import type { ResourceJson, ResourceTarget } from './types.js';
 
 const declarations = new Set(['$resources', '$resourceActions']);
 const reserved = new Set([

@@ -67,3 +67,8 @@ export interface ResourceLimits {
   readonly maxResponseBytes?: number;
 }
 export type ResourceListener = (snapshot: ResourceSnapshot) => void;
+
+export interface ResourceTarget {
+  readonly path: readonly string[];
+  readonly validate: (value: ResourceJson) => boolean;
+}

@@ -178,8 +178,8 @@ for the complete conformance claim.
   `81a00c2fe510f0879a91688429e39f7ed97342cea0b15705966499cac166ed7c`.
   Whole-project Fallow health reported zero findings and 91.3 average
   maintainability, and is now included in the core check command. Source
-  inventory, coverage and health evidence are stored in the core repository's
-  `docs/implementation-evidence/pilot17`.
+  inventory, coverage and health evidence are preserved with the
+  [pilot17 report](https://github.com/kchobantonov/jsonforms-extended-core/blob/408b37c147c67a3a729bd6e8f9bf5895575a760c/docs/implementation-evidence/pilot17/README.md).
 
 - The editor's core17 ICU preview reruns passed both surfaces, including
   requested Bulgarian and Canadian French locale lookup and temporary
@@ -365,8 +365,8 @@ for the complete conformance claim.
   strict gate passed with no missing source maps for all four configurations:
   Flowbite 95.77% lines, 93.07% statements, 94.13% functions, 85.69% branches;
   Skeleton 95.86%, 93.93%, 95.06%, 86.14%; shadcn 95.72%, 93.40%, 94.72%, 85.54%;
-  Sketch 95.65%, 93.34%, 94.67%, 85.74%. The source inventory and compressed
-  strict report are preserved with digests in `docs/implementation-evidence/pilot14/production-summary.json`.
+  Sketch 95.65%, 93.34%, 94.67%, 85.74%. The Svelte checkpoint recorded
+  the source inventory and compressed strict report with digests.
 
 - Read-only subcase audit of all 105 pilot15 vectors identified 55 with
   directly matched or equivalent source assertions, 49 with one or more
@@ -440,7 +440,7 @@ for the complete conformance claim.
   step validation for Svelte and React. The full check passed 128 tests,
   lint, format, type checking, Fallow and ESM/CommonJS package consumers.
   Coverage was 95.56% statements, 90.84% branches, 98.43% functions and
-  97.17% lines. [Core evidence](../implementation-evidence/pilot18/README.md)
+  97.17% lines. [Core evidence](https://github.com/kchobantonov/jsonforms-extended-core/blob/408b37c147c67a3a729bd6e8f9bf5895575a760c/docs/implementation-evidence/pilot18/README.md)
 
 - The editor installed Svelte pilot27 and core18 and passed the same generic
   fixture and perspective changes in native and Web Component mode. The

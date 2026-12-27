@@ -12,7 +12,10 @@
   "sideEffects": false,
   "files": [
     "dist",
-    "src"
+    "src",
+    "tools/release",
+    "styles",
+    "tools/vite"
   ],
   "types": "./dist/index.d.ts",
   "main": "./dist/index.cjs",
@@ -46,6 +49,43 @@
         "types": "./dist/icu/index.d.cts",
         "default": "./dist/icu/index.cjs"
       }
+    },
+    "./signature": {
+      "import": {
+        "types": "./dist/signature/index.d.ts",
+        "default": "./dist/signature/index.js"
+      },
+      "require": {
+        "types": "./dist/signature/index.d.cts",
+        "default": "./dist/signature/index.cjs"
+      }
+    },
+    "./webcomponent": {
+      "import": {
+        "types": "./dist/webcomponent/index.d.ts",
+        "default": "./dist/webcomponent/index.js"
+      },
+      "require": {
+        "types": "./dist/webcomponent/index.d.cts",
+        "default": "./dist/webcomponent/index.cjs"
+      }
+    },
+    "./ajv-transform": {
+      "import": {
+        "types": "./dist/ajv-transform/index.d.ts",
+        "default": "./dist/ajv-transform/index.js"
+      },
+      "require": {
+        "types": "./dist/ajv-transform/index.d.cts",
+        "default": "./dist/ajv-transform/index.cjs"
+      }
+    },
+    "./tools/release-manifest": "./tools/release/manifest.mjs",
+    "./tools/rehearse-release": "./tools/release/rehearse.mjs",
+    "./styles/shadcn-light.css": "./styles/shadcn-light.css",
+    "./tools/vite/correctness-rules": {
+      "types": "./tools/vite/correctness-rules.d.mts",
+      "default": "./tools/vite/correctness-rules.mjs"
     }
   },
   "publishConfig": {
@@ -75,20 +115,34 @@
   "devDependencies": {
     "@changesets/cli": "3.1.0",
     "@jsonforms/core": "3.9.0",
+    "@marcbachmann/cel-js": "8.0.0",
     "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.1",
     "fallow": "3.52.0",
+    "jsdom": "22.1.0",
+    "markdown-it": "15.0.3",
     "publint": "0.3.25",
     "typescript": "6.0.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "vite-plus": "1.8.0",
-    "vitest": "5.1.1"
+    "vitest": "5.1.1",
+    "ajv": "8.20.0",
+    "@types/lodash": "4.17.28"
   },
   "module": "./dist/index.js",
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "@formatjs/icu-messageformat-parser": "3.5.23"
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "lodash": "^4.18.1"
+  },
+  "peerDependencies": {
+    "ajv": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ajv": {
+      "optional": true
+    }
   }
 }

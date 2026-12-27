@@ -1,4 +1,4 @@
-interface NumericSchema {
+export interface NumericSchema {
   readonly multipleOf?: number;
   readonly minimum?: number;
   readonly maximum?: number;

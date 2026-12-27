@@ -188,3 +188,16 @@ export function createLayoutContext<
 }
 export type LayoutContext<Element extends LayoutElement = LayoutElement> =
   ReturnType<typeof createLayoutContext<Element>>;
+
+/** Lazily allocate one layout context per stable form owner. */
+export function createLayoutContextRegistry<Element extends LayoutElement>() {
+  const forms = new WeakMap<object, LayoutContext<Element>>();
+  return (owner: object): LayoutContext<Element> => {
+    let context = forms.get(owner);
+    if (!context) {
+      context = createLayoutContext<Element>();
+      forms.set(owner, context);
+    }
+    return context;
+  };
+}
