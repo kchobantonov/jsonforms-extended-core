@@ -32,8 +32,8 @@ export interface LayoutItemOptions {
   maxHeight?: Dimension;
   /** Reserved by the specification; accepted and ignored. */
   start?: number;
-  /** Reserved by the specification; accepted and ignored. */
-  responsive?: unknown;
+  /** Overrides selected by the immediate horizontal parent. */
+  responsive?: Record<string, Omit<LayoutItemOptions, 'responsive' | 'start'>>;
 }
 
 export interface LayoutContainerOptions {
@@ -51,6 +51,8 @@ export interface LayoutContainerOptions {
   resizable?: boolean;
   /** Horizontal layouts only. */
   gridColumns?: number;
+  /** Minimum logical content-box sizes in CSS pixels. */
+  breakpoints?: Record<string, number>;
 }
 
 export type LayoutDirection = 'row' | 'column';
