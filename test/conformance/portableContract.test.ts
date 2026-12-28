@@ -134,6 +134,7 @@ it.each(['locale.source-order', 'locale.configured-fallback'])(
 
 interface SequenceInput {
   parent: string;
+  variant?: string;
   itemCount?: number;
   slotLayout?: Record<string, number>;
   detailLayout?: Record<string, number>;
@@ -174,7 +175,11 @@ it.each(
         options: { layout: input.detailLayout },
       },
     }));
-    const shell = { type: input.parent, elements: [slot] };
+    const shell = {
+      type: input.parent,
+      options: { variant: input.variant },
+      elements: [slot],
+    };
     const result = expandComposedArrayShell(shell, {
       items,
       empty: false,
@@ -193,7 +198,7 @@ it.each(
       throw new Error('Missing sibling count');
     expect(result.root.children).toHaveLength(expected.siblings);
     expect(result.root.children?.map((item) => item.kind)).toEqual(
-      items.map(() => 'item'),
+      Array.from({ length: expected.siblings }, () => 'item'),
     );
     if (expected.layout) {
       expect(result.root.children?.[0]).toMatchObject({

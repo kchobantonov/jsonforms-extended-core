@@ -10,6 +10,7 @@ export * from './options/boolean.js';
 export * from './color/index.js';
 
 export * from './collections/browse.js';
+export * from './collections/presentation.js';
 export * from './collections/view.js';
 export * from './collections/pagination.js';
 export { revealGridRow } from './collections/gridViewport.js';

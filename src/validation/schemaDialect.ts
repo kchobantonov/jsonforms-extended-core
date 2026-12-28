@@ -27,3 +27,23 @@ export function resolveSchemaDialect(
     ? 'draft-2020-12'
     : 'draft-07';
 }
+
+/** Validate an explicit declaration against the selected host validator. */
+export function unsupportedDataSchemaDialect(
+  schema: unknown,
+  hasMetaSchema: (uri: string) => boolean,
+) {
+  const declared = property(schema, '$schema');
+  if (declared === undefined) return;
+  try {
+    if (typeof declared === 'string' && declared && hasMetaSchema(declared))
+      return;
+  } catch {
+    // Validators may reject malformed meta-schema identifiers during lookup.
+  }
+  return {
+    code: 'dialect.unsupported',
+    message: 'This form uses an unsupported JSON Schema dialect.',
+    details: { dialect: declared },
+  } as const;
+}

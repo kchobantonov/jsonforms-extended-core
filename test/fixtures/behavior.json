@@ -107,6 +107,16 @@
         {
           "parent": "VerticalLayout",
           "requiredSlotVisible": false
+        },
+        {
+          "parent": "HorizontalLayout",
+          "variant": "splitter",
+          "itemCount": 2
+        },
+        {
+          "parent": "VerticalLayout",
+          "variant": "splitter",
+          "itemCount": 2
         }
       ]
     },
@@ -121,6 +131,14 @@
         },
         {
           "siblings": 2
+        },
+        {
+          "fallback": "default-shell"
+        },
+        {
+          "siblings": 0,
+          "shellValid": true,
+          "visibleItems": []
         },
         {
           "fallback": "default-shell"

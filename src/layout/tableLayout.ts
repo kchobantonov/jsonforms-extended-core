@@ -1,4 +1,5 @@
 import type { LayoutElement } from './context.js';
+import type { Dimension } from './sizingTypes.js';
 
 type SpanningCell<Element> = {
   element: Element | null;
@@ -7,8 +8,15 @@ type SpanningCell<Element> = {
 };
 
 type Cell<Element> = Element | SpanningCell<Element> | null;
+type TableColumn<Element> = {
+  header?: Element | null;
+  rowHeader?: boolean;
+  width?: Dimension;
+  align?: 'start' | 'center' | 'end';
+};
 type TableLayout<Element> = {
-  columns: { header?: Element | null }[];
+  caption?: Element | null;
+  columns: number | TableColumn<Element>[];
   rows: Cell<Element>[][];
 };
 
@@ -27,17 +35,36 @@ function isSpanningCell<Element extends LayoutElement>(
 }
 
 function cellElement<Element extends LayoutElement>(cell: Cell<Element>) {
-  return isSpanningCell(cell) ? cell.element : cell;
+  const child = isSpanningCell(cell) ? cell.element : cell;
+  return isElement(child) ? child : null;
+}
+
+function cellSpan<Element extends LayoutElement>(cell: Cell<Element>) {
+  if (isSpanningCell(cell)) {
+    const { colSpan = 1, rowSpan = 1 } = cell;
+    return { colSpan, rowSpan };
+  }
+  const layout = cell?.options?.layout as
+    | { colSpan?: number; rowSpan?: number }
+    | undefined;
+  const { colSpan = 1, rowSpan = 1 } = layout ?? {};
+  return { colSpan, rowSpan };
 }
 
 function authoredTable<Element extends LayoutElement>(element: Element) {
   if (element.type !== 'TableLayout') return;
   const table = element as Element & TableLayout<Element>;
-  const { columns, rows } = table;
-  if (!Array.isArray(columns) || !columns.length || !Array.isArray(rows))
-    return;
+  const { caption, columns, rows } = table;
+  const columnCount = Array.isArray(columns) ? columns.length : columns;
   if (
-    columns.some(
+    !Number.isSafeInteger(columnCount) ||
+    columnCount < 1 ||
+    !Array.isArray(rows)
+  )
+    return;
+  const definitions = Array.isArray(columns) ? columns : [];
+  if (
+    definitions.some(
       (column) =>
         !column ||
         typeof column !== 'object' ||
@@ -45,24 +72,12 @@ function authoredTable<Element extends LayoutElement>(element: Element) {
     )
   )
     return;
-  if (
-    rows.some(
-      (row) =>
-        !Array.isArray(row) ||
-        row.length !== columns.length ||
-        row.some(
-          (cell) =>
-            cell !== null &&
-            !isElement(cell) &&
-            !(
-              isSpanningCell(cell) &&
-              (cell.element === null || isElement(cell.element))
-            ),
-        ),
-    )
-  )
-    return;
-  return table;
+  return {
+    caption: isElement(caption) ? caption : undefined,
+    columns: definitions,
+    columnCount,
+    rows,
+  };
 }
 
 /** Enumerate authored children in header order, then row order. Keep empty positions on replacement. */
@@ -71,12 +86,13 @@ export function tableLayoutStructure<Element extends LayoutElement>(
 ) {
   const table = authoredTable(element);
   if (!table) return;
-  const { columns, rows } = table;
-  const children: Element[] = [];
+  const { caption, columns, rows } = table;
+  const children: Element[] = caption ? [caption] : [];
   for (const { header } of columns) {
     if (header) children.push(header);
   }
   for (const row of rows) {
+    if (!Array.isArray(row)) continue;
     for (const cell of row) {
       const child = cellElement(cell);
       if (child) children.push(child);
@@ -89,19 +105,23 @@ export function tableLayoutStructure<Element extends LayoutElement>(
       if (children.every((child, index) => child === next[index]))
         return element;
       let index = 0;
+      const mappedCaption = caption ? (next[index++] ?? null) : undefined;
       const mappedColumns = columns.map((column) => {
         if (!column.header) return column;
         const header = next[index++] ?? null;
         return header === column.header ? column : { ...column, header };
       });
       const mappedRows = rows.map((row) => {
+        if (!Array.isArray(row)) return row;
         const mapped = row.map((cell) => {
           const child = cellElement(cell);
           if (!child) return cell;
           const replacement = next[index++] ?? null;
           if (replacement === child) return cell;
-          return isSpanningCell(cell)
-            ? { ...cell, element: replacement }
+          if (isSpanningCell(cell)) return { ...cell, element: replacement };
+          const { colSpan, rowSpan } = cellSpan(cell);
+          return replacement === null && (colSpan !== 1 || rowSpan !== 1)
+            ? { element: null, colSpan, rowSpan }
             : replacement;
         });
         return mapped.every((cell, position) => cell === row[position])
@@ -110,9 +130,12 @@ export function tableLayoutStructure<Element extends LayoutElement>(
       });
       return {
         ...element,
-        columns: mappedColumns.every((column, i) => column === columns[i])
-          ? columns
-          : mappedColumns,
+        ...(caption && mappedCaption !== caption
+          ? { caption: mappedCaption }
+          : {}),
+        ...(mappedColumns.some((column, i) => column !== columns[i])
+          ? { columns: mappedColumns }
+          : {}),
         rows: mappedRows.every((row, i) => row === rows[i]) ? rows : mappedRows,
       };
     },
@@ -161,8 +184,14 @@ function resolveRow<Element extends LayoutElement>(
       continue;
     }
 
-    const span = isSpanningCell(cell) ? cell : undefined;
-    const { colSpan = 1, rowSpan = 1 } = span ?? {};
+    if (
+      cell !== null &&
+      !cellElement(cell) &&
+      !(isSpanningCell(cell) && cell.element === null)
+    ) {
+      return;
+    }
+    const { colSpan, rowSpan } = cellSpan(cell);
     if (
       !validSpan(colSpan, 1000, row.length - column) ||
       !validSpan(rowSpan, 65534, rowCount - rowIndex) ||
@@ -180,8 +209,10 @@ export function resolveTableLayout<Element extends LayoutElement>(
 ) {
   const table = authoredTable(element);
   if (!table) return;
-  const { columns, rows } = table;
-  const occupiedUntil = columns.map(() => 0);
+  const { caption, columns, columnCount, rows } = table;
+  if (rows.some((row) => !Array.isArray(row) || row.length !== columnCount))
+    return;
+  const occupiedUntil = rows[0]?.map(() => 0) ?? [];
   const rendered: RenderedCell<Element>[][] = [];
 
   for (const [rowIndex, row] of rows.entries()) {
@@ -189,5 +220,12 @@ export function resolveTableLayout<Element extends LayoutElement>(
     if (!cells) return;
     rendered.push(cells);
   }
-  return { columns, rows: rendered };
+  return { caption, columns, rows: rendered };
+}
+
+/** Recover valid authored header and body occurrences without table geometry. */
+export function recoverTableLayoutChildren<Element extends LayoutElement>(
+  element: Element,
+): readonly Element[] {
+  return tableLayoutStructure(element)?.children ?? [];
 }

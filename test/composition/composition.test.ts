@@ -84,14 +84,18 @@ describe('composed array shell expansion', () => {
     });
   });
 
-  it('recovers when visibility removes the required item slot', () => {
+  it('keeps the authored shell when visibility hides the required item slot', () => {
     const items = slot('array.items');
     expect(
       expandComposedArrayShell(layout('VerticalLayout', items), {
         ...options,
         isVisible: (element) => element !== items,
       }),
-    ).toMatchObject({ valid: false });
+    ).toMatchObject({
+      valid: true,
+      itemsVisible: false,
+      root: { children: [] },
+    });
   });
 
   it('supports a group body but rejects a single-child region', () => {

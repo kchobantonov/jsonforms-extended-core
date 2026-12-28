@@ -1,5 +1,10 @@
 import type { LayoutElement } from './context.js';
 import { itemOptionsOf } from './itemSizing.js';
+import {
+  isDimension,
+  isPositiveInteger,
+  isUsableWeight,
+} from './dimensions.js';
 
 export type LayoutBreakpoint = readonly [name: string, minimum: number];
 
@@ -32,6 +37,26 @@ export function resolveLayoutBreakpoints(value: unknown): LayoutBreakpoint[] {
     .sort(([a, widthA], [b, widthB]) => widthA - widthB || (a < b ? -1 : 1));
 }
 
+function applySizingOverride(
+  item: NonNullable<ReturnType<typeof itemOptionsOf>>,
+  override: Record<string, unknown>,
+) {
+  const next = { ...item };
+  if (
+    isDimension(override.width) ||
+    isPositiveInteger(override.span) ||
+    isUsableWeight(override.weight)
+  ) {
+    delete next.width;
+    delete next.span;
+    delete next.weight;
+  }
+  for (const key of sizingKeys)
+    if (Object.hasOwn(override, key))
+      Object.assign(next, { [key]: override[key] });
+  return next;
+}
+
 /** Obtain a presentation-only sizing view. Dispatch the original element. */
 export function responsiveLayoutItem<Element extends LayoutElement>(
   element: Element,
@@ -44,14 +69,8 @@ export function responsiveLayoutItem<Element extends LayoutElement>(
   for (const [name] of active) {
     if (!Object.hasOwn(overrides, name)) continue;
     const entry = overrides[name];
-    if (!record(entry)) continue;
-    for (const key of sizingKeys) {
-      if (!Object.hasOwn(entry, key)) continue;
-      const value = entry[key];
-      // The normal item sizing pipeline validates dimensions and mode precedence.
-      resolved ??= { ...item };
-      Object.assign(resolved, { [key]: value });
-    }
+    if (record(entry) && sizingKeys.some((key) => Object.hasOwn(entry, key)))
+      resolved = applySizingOverride(resolved ?? item, entry);
   }
   return resolved
     ? { ...element, options: { ...element.options, layout: resolved } }

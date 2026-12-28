@@ -78,8 +78,18 @@ function withSlotSizing(
   };
 }
 
-function acceptsSequence(parent: ShellElement, slot: ShellElement): boolean {
-  if (!sequenceParents.has(parent.type)) return false;
+function acceptsSequence(
+  parent: ShellElement,
+  slot: ShellElement,
+  acceptsCustomSequence: ArrayShellOptions['acceptsSequence'],
+): boolean {
+  if (!sequenceParents.has(parent.type))
+    return acceptsCustomSequence?.(parent, slot) ?? false;
+  if (
+    (parent.type === 'VerticalLayout' || parent.type === 'HorizontalLayout') &&
+    parent.options?.variant === 'splitter'
+  )
+    return false;
   if (parent.type !== 'Group' || !slot.slot) return true;
   return (
     !['cover', 'header', 'footer'].includes(slot.slot) ||
@@ -90,7 +100,12 @@ function acceptsSequence(parent: ShellElement, slot: ShellElement): boolean {
 }
 
 type Expansion =
-  | { valid: true; root: ComposedNode; pagerCount: number }
+  | {
+      valid: true;
+      root: ComposedNode;
+      pagerCount: number;
+      itemsVisible: boolean;
+    }
   | { valid: false; diagnostic: string };
 
 /** Expand runtime item regions before allocating the shell's layout. */
@@ -99,6 +114,7 @@ export function expandComposedArrayShell(
   options: ArrayShellOptions,
 ): Expansion {
   let itemsCount = 0;
+  let itemsVisible = false;
   let emptyCount = 0;
   let pagerCount = 0;
   let visited = 0;
@@ -115,20 +131,20 @@ export function expandComposedArrayShell(
     element: ShellElement,
     parent: ShellElement | undefined,
     position: string,
+    visible: boolean,
   ): ComposedNode[] {
     switch (name) {
       case itemsSlot:
         if (
           ++itemsCount !== 1 ||
           !parent ||
-          !(
-            options.acceptsSequence?.(parent, element) ??
-            acceptsSequence(parent, element)
-          )
+          !acceptsSequence(parent, element, options.acceptsSequence)
         )
           return fail(
             'array.items requires exactly one sequence parent placement',
           );
+        itemsVisible = visible;
+        if (!visible) return [];
         return options.items.map(({ key, detail }) => ({
           kind: 'item',
           key,
@@ -136,8 +152,11 @@ export function expandComposedArrayShell(
         }));
       case emptySlot:
         if (++emptyCount > 1) return fail('Duplicate array.empty placement');
-        return options.empty ? [{ kind: 'empty', position, element }] : [];
+        return visible && options.empty
+          ? [{ kind: 'empty', position, element }]
+          : [];
       case pagerSlot:
+        if (!visible) return [];
         pagerCount++;
         return options.paging ? [{ kind: 'pager', position, element }] : [];
       default:
@@ -150,14 +169,15 @@ export function expandComposedArrayShell(
     parent?: ShellElement,
     slots: ReadonlyMap<string, CompositionElement> = new Map(),
     position = 'root',
+    parentVisible = true,
   ): ComposedNode[] {
     if (++visited > 10000 || ancestors.size >= 64 || ancestors.has(element))
       return fail('Composed shell expansion limit or cycle');
     ancestors.add(element);
     try {
-      if (options.isVisible && !options.isVisible(element)) return [];
+      const visible = parentVisible && (options.isVisible?.(element) ?? true);
       const name = runtimeSlotName(element);
-      if (name) return expandRuntime(name, element, parent, position);
+      if (name) return expandRuntime(name, element, parent, position, visible);
       if (element.type === 'Template') {
         const resolved = options.resolveTemplate(element);
         if (!resolved) return fail('Unresolved shell template');
@@ -166,25 +186,22 @@ export function expandComposedArrayShell(
           parent,
           bindTemplateSlots(element, slots),
           position,
+          visible,
         );
       }
       if (element.type === 'Slot') {
         const child = templateSlotContent(element, slots);
         if (!child) return [];
-        return expand(child, parent, slots, position).map((node) =>
+        return expand(child, parent, slots, position, visible).map((node) =>
           applyTemplateSlotLayout(node, element),
         );
       }
-      return [
-        {
-          kind: 'element',
-          position,
-          element,
-          children: element.elements?.flatMap((child, index) =>
-            expand(child, element, slots, position + '/' + index),
-          ),
-        },
-      ];
+      const children = element.elements?.flatMap((child, index) =>
+        expand(child, element, slots, position + '/' + index, visible),
+      );
+      return visible || position === 'root'
+        ? [{ kind: 'element', position, element, children }]
+        : [];
     } finally {
       ancestors.delete(element);
     }
@@ -199,5 +216,21 @@ export function expandComposedArrayShell(
         diagnostic ??
         'Composed shell requires exactly one array.items placement',
     };
-  return { valid: true, root, pagerCount };
+  return {
+    valid: true,
+    root: itemsVisible ? root : withoutPagers(root),
+    pagerCount: itemsVisible ? pagerCount : 0,
+    itemsVisible,
+  };
+}
+
+function withoutPagers(node: ComposedNode): ComposedNode {
+  return node.kind === 'element' && node.children
+    ? {
+        ...node,
+        children: node.children
+          .filter((child) => child.kind !== 'pager')
+          .map(withoutPagers),
+      }
+    : node;
 }

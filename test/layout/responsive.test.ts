@@ -125,3 +125,56 @@ it('observes the logical content box and emits only when a breakpoint changes', 
   expect(cancelAnimationFrame).toHaveBeenCalledTimes(2);
   expect(disconnect).toHaveBeenCalledOnce();
 });
+
+it('replaces the inherited main-axis mode and preserves cross-axis sizing and constraints', () => {
+  const child = {
+    type: 'Control',
+    options: {
+      layout: {
+        width: 300,
+        maxWidth: 500,
+        minWidth: 200,
+        height: 50,
+        responsive: {
+          medium: { span: 6 },
+          invalid: { weight: -1 },
+          wide: { weight: 2, minWidth: 225 },
+        },
+      },
+    },
+  };
+  const breakpoints = resolveLayoutBreakpoints({
+    medium: 640,
+    invalid: 720,
+    wide: 1000,
+  });
+  const medium = itemSizing(
+    responsiveLayoutItem(child, breakpoints.slice(0, 2)),
+    'row',
+    12,
+    0,
+  );
+  expect(medium.style).toMatchObject({
+    flex: '0 0 calc(50% - 0.5 * 0px)',
+    minWidth: '200px',
+    maxWidth: '500px',
+    height: '50px',
+  });
+  expect(medium.diagnosticEntries.map(({ code }) => code)).toEqual([
+    'layout.invalidOption',
+  ]);
+  const wide = itemSizing(
+    responsiveLayoutItem(child, breakpoints),
+    'row',
+    12,
+    0,
+  );
+  expect(wide.style).toMatchObject({
+    flex: '2 1 0',
+    minWidth: '225px',
+    maxWidth: '500px',
+  });
+  expect(
+    itemSizing(responsiveLayoutItem(child, []), 'row', 12, 0).style.flex,
+  ).toBe('0 0 300px');
+});

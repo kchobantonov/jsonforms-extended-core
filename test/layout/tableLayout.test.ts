@@ -1,5 +1,10 @@
 import { expect, it } from 'vite-plus/test';
-import { resolveTableLayout } from '../../src/layout/tableLayout.js';
+import type { LayoutElement } from '../../src/layout/context.js';
+import {
+  recoverTableLayoutChildren,
+  resolveTableLayout,
+  tableLayoutStructure,
+} from '../../src/layout/tableLayout.js';
 
 const label = { type: 'Label' };
 const table = (rows: unknown[][]) => ({
@@ -41,4 +46,95 @@ it.each([
   ],
 ])('rejects invalid or overlapping spans %j', (...rows) => {
   expect(resolveTableLayout(table(rows))).toBeUndefined();
+});
+
+it('accepts headerless column counts and preserves direct child spans through projection', () => {
+  const left = { ...label, options: { layout: { rowSpan: 2 } } };
+  const input = {
+    type: 'TableLayout',
+    columns: 2,
+    rows: [
+      [left, label],
+      [null, label],
+    ],
+  };
+  const view = resolveTableLayout(input);
+  expect(view?.columns).toEqual([]);
+  expect(view?.rows.map((row) => row.map(({ column }) => column))).toEqual([
+    [0, 1],
+    [1],
+  ]);
+  const projected = tableLayoutStructure<LayoutElement>(input)?.replace([
+    undefined,
+    label,
+    label,
+  ]);
+  expect(projected).toMatchObject({ columns: 2 });
+  expect(projected && resolveTableLayout(projected)?.rows[0]?.[0]).toEqual({
+    element: null,
+    column: 0,
+    colSpan: 1,
+    rowSpan: 2,
+  });
+  expect(input.rows[0]?.[0]).toBe(left);
+});
+
+it('uses direct child column spans and gives descriptors ownership of their geometry', () => {
+  const wide = { ...label, options: { layout: { colSpan: 2 } } };
+  const layout = { type: 'TableLayout', columns: 2, rows: [[wide, null]] };
+  expect(resolveTableLayout(layout)?.rows[0]).toHaveLength(1);
+  expect(
+    resolveTableLayout({
+      ...layout,
+      rows: [[{ element: wide }, null]],
+    })?.rows[0],
+  ).toHaveLength(2);
+});
+
+it('recovers authored occurrences in malformed geometry and allows their projection', () => {
+  const header = { ...label, text: 'Header' };
+  const origin = { ...label, text: 'Spanning origin' };
+  const covered = { ...label, text: 'Covered child' };
+  const input = {
+    type: 'TableLayout',
+    columns: [{ header }, {}],
+    rows: [[{ element: origin, colSpan: 2 }, covered], [label]],
+  };
+  expect(resolveTableLayout(input)).toBeUndefined();
+  expect(recoverTableLayoutChildren(input)).toEqual([
+    header,
+    origin,
+    covered,
+    label,
+  ]);
+  const projected = tableLayoutStructure<LayoutElement>(input)?.replace([
+    header,
+    origin,
+    undefined,
+    label,
+  ]);
+  expect(projected && recoverTableLayoutChildren(projected)).toEqual([
+    header,
+    origin,
+    label,
+  ]);
+  expect(projected && resolveTableLayout(projected)).toBeUndefined();
+});
+
+it('projects captions in authored order and keeps column metadata', () => {
+  const caption = { ...label, text: 'Release readiness' };
+  const header = { ...label, text: 'Workstream' };
+  const definition = { header, rowHeader: true, width: '12rem', align: 'end' };
+  const input = { ...table([[label]]), columns: [definition], caption };
+  expect(resolveTableLayout(input)).toMatchObject({
+    caption,
+    columns: [definition],
+  });
+  const structure = tableLayoutStructure<LayoutElement>(input);
+  expect(structure?.children).toEqual([caption, header, label]);
+  const projected = structure?.replace([undefined, undefined, label]);
+  expect(projected && resolveTableLayout(projected)).toMatchObject({
+    caption: undefined,
+    columns: [{ ...definition, header: null }],
+  });
 });

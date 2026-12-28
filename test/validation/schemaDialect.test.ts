@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { resolveSchemaDialect } from '../../src/index.js';
+import {
+  resolveSchemaDialect,
+  unsupportedDataSchemaDialect,
+} from '../../src/index.js';
 
 const draft07 = 'http://json-schema.org/draft-07/schema#';
 const draft2020 = 'https://json-schema.org/draft/2020-12/schema';
@@ -32,4 +35,32 @@ describe('default schema dialect', () => {
       'draft-07',
     );
   });
+});
+
+it('requires an explicit root dialect to be supported by the selected validator', () => {
+  const supported = (uri: string) =>
+    uri === draft07 || uri === 'urn:host-meta-schema';
+  expect(unsupportedDataSchemaDialect({}, supported)).toBeUndefined();
+  expect(
+    unsupportedDataSchemaDialect({ $schema: draft07 }, supported),
+  ).toBeUndefined();
+  expect(
+    unsupportedDataSchemaDialect(
+      { $schema: 'urn:host-meta-schema' },
+      supported,
+    ),
+  ).toBeUndefined();
+  expect(
+    unsupportedDataSchemaDialect({ $schema: 'urn:malformed' }, () => {
+      throw new TypeError('Invalid URI');
+    })?.code,
+  ).toBe('dialect.unsupported');
+  for (const dialect of ['', 42, draft2020]) {
+    expect(
+      unsupportedDataSchemaDialect({ $schema: dialect }, supported),
+    ).toMatchObject({
+      code: 'dialect.unsupported',
+      details: { dialect },
+    });
+  }
 });
