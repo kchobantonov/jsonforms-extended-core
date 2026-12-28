@@ -97,3 +97,51 @@ it('keeps omitted template children and memoizes unchanged child arrays', () => 
   expect(memo([omitted])).toBe(retained);
   expect(memo([])).not.toBe(retained);
 });
+
+it('discovers dynamic table headers and cells and retains positional structure and memoization', () => {
+  const projection = createDynamicTreeProjection<Node>();
+  const tree = projection.createDynamicTreeResolver();
+  const header = { type: 'Label', $dynamic: {} };
+  const control = { type: 'Control', $dynamic: {} };
+  const staticRow = [{ type: 'Label' }, null];
+  const table = {
+    type: 'TableLayout',
+    columns: [{ header }, {}],
+    rows: [[{ element: control, colSpan: 2 }, null], staticRow],
+  };
+  const parent = { type: 'Group', elements: [table] };
+  let currentHeader = { ...header, label: 'Current heading' };
+  const currentControl = { ...control, label: 'Current cell' };
+  const resolve = (node: Node) => ({
+    failures: [],
+    element:
+      node === header
+        ? currentHeader
+        : node === control
+          ? currentControl
+          : node,
+  });
+
+  expect(projection.hasDynamicTree(parent)).toBe(true);
+  const view = tree(parent, resolve);
+  const projected = view.elements?.[0] as typeof table;
+  expect(projected.columns[0]?.header).toBe(currentHeader);
+  expect(projected.columns[1]).toBe(table.columns[1]);
+  expect(projected.rows[0]).toEqual([
+    { element: currentControl, colSpan: 2 },
+    null,
+  ]);
+  expect(projected.rows[1]).toBe(staticRow);
+  expect(tree(parent, resolve)).toBe(view);
+  expect(projection.dynamicTreeAuthor(projected)).toBe(table);
+  expect(projection.dynamicTreeAuthor(currentControl)).toBe(control);
+
+  currentHeader = { ...currentHeader, label: 'New heading' };
+  const updated = tree(parent, resolve).elements?.[0] as typeof table;
+  expect(updated.columns[0]?.header).toBe(currentHeader);
+  expect(updated.rows[0]).toEqual([
+    { element: currentControl, colSpan: 2 },
+    null,
+  ]);
+  expect(table.columns[0]?.header).toBe(header);
+});

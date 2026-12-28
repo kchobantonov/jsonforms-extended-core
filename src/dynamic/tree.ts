@@ -3,6 +3,7 @@ import {
   type LayoutContext,
   type LayoutElement,
 } from '../layout/context.js';
+import { tableLayoutStructure } from '../layout/tableLayout.js';
 import type { DynamicUiResult } from './types.js';
 
 const maxDepth = 100;
@@ -65,8 +66,8 @@ export function createDynamicTreeProjection<Element extends LayoutElement>(
     const found =
       Object.hasOwn(element, '$dynamic') ||
       (includeResourceDeclarations && Object.hasOwn(element, '$resources')) ||
-      (childrenOf(element)?.some((child) =>
-        hasDynamicTree(child, active, depth + 1),
+      ((tableLayoutStructure(element)?.children ?? childrenOf(element))?.some(
+        (child) => hasDynamicTree(child, active, depth + 1),
       ) ??
         false);
     active.delete(element);
@@ -89,15 +90,13 @@ export function createDynamicTreeProjection<Element extends LayoutElement>(
       element: Element,
       children: Element[],
       next: Element[],
+      replace: (next: Element[]) => Element,
     ): Element {
       if (sameChildren(children, next)) return element;
       const previous = copies.get(element);
       if (previous && sameChildren(previous.children, next))
         return previous.result;
-      const result = {
-        ...element,
-        elements: layout.retainLayoutPositions(children, next),
-      };
+      const result = replace(next);
       copies.set(element, { children: next, result });
       return result;
     }
@@ -131,14 +130,21 @@ export function createDynamicTreeProjection<Element extends LayoutElement>(
         if (!existing && !hasDynamicTree(authored)) return authored;
         active.add(authored);
         const resolution = existing ?? resolve(authored);
-        const children = childrenOf(resolution.element);
+        const resolved = resolution.element;
+        const table = tableLayoutStructure(resolved);
+        const children = table?.children ?? childrenOf(resolved);
         const effective = children
           ? withChildren(
-              resolution.element,
+              resolved,
               children,
               children.map((child) => visit(child, depth + 1)),
+              table?.replace ??
+                ((next) => ({
+                  ...resolved,
+                  elements: layout.retainLayoutPositions(children, next),
+                })),
             )
-          : resolution.element;
+          : resolved;
         active.delete(authored);
         remember(authored, resolution, effective);
         return effective;

@@ -3,6 +3,7 @@ import {
   type LayoutContext,
   type LayoutElement,
 } from '../layout/context.js';
+import { tableLayoutStructure } from '../layout/tableLayout.js';
 
 type LayoutNode<Element extends LayoutElement> = Element & {
   scope?: string;
@@ -65,24 +66,28 @@ export function createConditionalLayoutProjector<Element extends LayoutElement>(
     function visit(element: LayoutNode<Element>): Element | undefined {
       const name = fieldName(element);
       if (name !== undefined && inactive.has(name)) return undefined;
+      if (element.type === 'Control' || ancestors.has(element)) return element;
+      const table = tableLayoutStructure(element);
       const children = element.elements;
-      if (
-        element.type === 'Control' ||
-        !Array.isArray(children) ||
-        ancestors.has(element)
-      )
-        return element;
+      if (!table && !Array.isArray(children)) return element;
 
       ancestors.add(element);
-      const next = projectChildren(
-        children,
-        visit,
-        templateContainers.has(element.type),
-        layout,
-      );
+      let projected: Element;
+      if (table) {
+        projected = table.replace(table.children.map(visit));
+      } else {
+        const next = projectChildren(
+          children!,
+          visit,
+          templateContainers.has(element.type),
+          layout,
+        );
+        projected =
+          next === children ? element : { ...element, elements: next };
+      }
       ancestors.delete(element);
-      if (next === children) return element;
-      const view = retainPresentation(element, { ...element, elements: next });
+      if (projected === element) return element;
+      const view = retainPresentation(element, projected);
       return layout.retainLayoutAuthor(element, view);
     }
     return visit(ui) ?? emptyLayout();
