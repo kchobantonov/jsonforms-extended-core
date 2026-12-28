@@ -59,7 +59,8 @@ function authoredTable<Element extends LayoutElement>(element: Element) {
   if (
     !Number.isSafeInteger(columnCount) ||
     columnCount < 1 ||
-    !Array.isArray(rows)
+    !Array.isArray(rows) ||
+    (caption != null && !isElement(caption))
   )
     return;
   const definitions = Array.isArray(columns) ? columns : [];
@@ -68,6 +69,7 @@ function authoredTable<Element extends LayoutElement>(element: Element) {
       (column) =>
         !column ||
         typeof column !== 'object' ||
+        Array.isArray(column) ||
         (column.header != null && !isElement(column.header)),
     )
   )
@@ -84,13 +86,17 @@ function authoredTable<Element extends LayoutElement>(element: Element) {
 export function tableLayoutStructure<Element extends LayoutElement>(
   element: Element,
 ) {
-  const table = authoredTable(element);
-  if (!table) return;
-  const { caption, columns, rows } = table;
-  const children: Element[] = caption ? [caption] : [];
-  for (const { header } of columns) {
-    if (header) children.push(header);
-  }
+  if (element.type !== 'TableLayout') return;
+  const authored = element as Element & TableLayout<Element>;
+  const caption = isElement(authored.caption) ? authored.caption : undefined;
+  const columns = Array.isArray(authored.columns) ? authored.columns : [];
+  const rows = Array.isArray(authored.rows) ? authored.rows : [];
+  const children: Element[] = [
+    ...(caption ? [caption] : []),
+    ...columns
+      .map((column) => column?.header)
+      .filter((header): header is Element => isElement(header)),
+  ];
   for (const row of rows) {
     if (!Array.isArray(row)) continue;
     for (const cell of row) {
@@ -107,7 +113,7 @@ export function tableLayoutStructure<Element extends LayoutElement>(
       let index = 0;
       const mappedCaption = caption ? (next[index++] ?? null) : undefined;
       const mappedColumns = columns.map((column) => {
-        if (!column.header) return column;
+        if (!isElement(column?.header)) return column;
         const header = next[index++] ?? null;
         return header === column.header ? column : { ...column, header };
       });
@@ -136,7 +142,9 @@ export function tableLayoutStructure<Element extends LayoutElement>(
         ...(mappedColumns.some((column, i) => column !== columns[i])
           ? { columns: mappedColumns }
           : {}),
-        rows: mappedRows.every((row, i) => row === rows[i]) ? rows : mappedRows,
+        ...(mappedRows.some((row, i) => row !== rows[i])
+          ? { rows: mappedRows }
+          : {}),
       };
     },
   };

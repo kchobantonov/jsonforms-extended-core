@@ -30,10 +30,8 @@ export interface LayoutItemOptions {
   height?: Dimension;
   minHeight?: Dimension;
   maxHeight?: Dimension;
-  /** Reserved by the specification; accepted and ignored. */
-  start?: number;
   /** Overrides selected by the immediate horizontal parent. */
-  responsive?: Record<string, Omit<LayoutItemOptions, 'responsive' | 'start'>>;
+  responsive?: Record<string, Omit<LayoutItemOptions, 'responsive'>>;
 }
 
 export interface LayoutContainerOptions {

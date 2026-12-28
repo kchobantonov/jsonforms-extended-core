@@ -1,3 +1,4 @@
+import { mergeSlotLayoutSizing } from '../layout/responsive.js';
 import type { CompositionElement } from './types.js';
 import {
   bindTemplateSlots,
@@ -59,6 +60,7 @@ export const runtimeSlotName = (element: ShellElement) =>
 function withSlotSizing(
   detail: CompositionElement,
   slot: CompositionElement,
+  parent: CompositionElement,
 ): CompositionElement {
   const layout = slot.options?.layout;
   if (!layout || typeof layout !== 'object' || Array.isArray(layout))
@@ -68,12 +70,11 @@ function withSlotSizing(
     ...detail,
     options: {
       ...detail.options,
-      layout: {
-        ...(original && typeof original === 'object' && !Array.isArray(original)
-          ? original
-          : {}),
-        ...layout,
-      },
+      layout: mergeSlotLayoutSizing(
+        original,
+        layout as Record<string, unknown>,
+        parent.type === 'HorizontalLayout' ? 'row' : 'column',
+      ),
     },
   };
 }
@@ -148,7 +149,7 @@ export function expandComposedArrayShell(
         return options.items.map(({ key, detail }) => ({
           kind: 'item',
           key,
-          element: withSlotSizing(detail, element),
+          element: withSlotSizing(detail, element, parent),
         }));
       case emptySlot:
         if (++emptyCount > 1) return fail('Duplicate array.empty placement');
@@ -224,12 +225,23 @@ export function expandComposedArrayShell(
   };
 }
 
+function isPagingNode(node: ComposedNode) {
+  return (
+    node.kind === 'pager' ||
+    (node.kind === 'element' &&
+      node.element.type === 'Button' &&
+      (node.element.action ?? node.element.name)?.startsWith(
+        prefix + 'pagination.',
+      ))
+  );
+}
+
 function withoutPagers(node: ComposedNode): ComposedNode {
   return node.kind === 'element' && node.children
     ? {
         ...node,
         children: node.children
-          .filter((child) => child.kind !== 'pager')
+          .filter((child) => !isPagingNode(child))
           .map(withoutPagers),
       }
     : node;

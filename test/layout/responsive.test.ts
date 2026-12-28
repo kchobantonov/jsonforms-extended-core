@@ -160,9 +160,7 @@ it('replaces the inherited main-axis mode and preserves cross-axis sizing and co
     maxWidth: '500px',
     height: '50px',
   });
-  expect(medium.diagnosticEntries.map(({ code }) => code)).toEqual([
-    'layout.invalidOption',
-  ]);
+  expect(medium.diagnosticEntries).toEqual([]);
   const wide = itemSizing(
     responsiveLayoutItem(child, breakpoints),
     'row',
@@ -177,4 +175,23 @@ it('replaces the inherited main-axis mode and preserves cross-axis sizing and co
   expect(
     itemSizing(responsiveLayoutItem(child, []), 'row', 12, 0).style.flex,
   ).toBe('0 0 300px');
+});
+
+it('keeps each inherited key when an override of the same key is invalid', () => {
+  for (const [key, value, invalid] of [
+    ['width', '50%', 'bogus'],
+    ['weight', 2, -1],
+    ['minWidth', '10rem', 'x'],
+  ] as const) {
+    const child = {
+      type: 'Control',
+      options: {
+        layout: {
+          [key]: value,
+          responsive: { medium: { [key]: invalid } },
+        },
+      },
+    };
+    expect(responsiveLayoutItem(child, [['medium', 640]])).toBe(child);
+  }
 });

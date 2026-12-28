@@ -41,7 +41,7 @@ describe('composed array shell expansion', () => {
       options.items.map(({ key }) => ({
         kind: 'item',
         key,
-        element: { ...detail, options: { layout: { span: 6, weight: 2 } } },
+        element: { ...detail, options: { layout: { span: 6 } } },
       })),
     );
     expect(detail.options.layout.span).toBe(12);

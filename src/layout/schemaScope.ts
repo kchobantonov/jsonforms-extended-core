@@ -88,3 +88,34 @@ export const resolveScopeSchema = <Schema extends object>(
     | boolean
     | undefined;
 };
+
+/** Detect an intervening array even when a custom renderer supplies no owner. */
+export function crossesNestedArray<Schema extends { type?: unknown }>(
+  item: unknown,
+  itemPath: string,
+  originPath: string,
+  itemSchema: Schema | boolean | undefined,
+  rootSchema: Schema,
+) {
+  if (!originPath.startsWith(itemPath + '.')) return false;
+  let value = item;
+  let schema = itemSchema;
+  for (const segment of originPath.slice(itemPath.length + 1).split('.')) {
+    if (Array.isArray(value) || isArraySchema(schema)) return true;
+    const member = segment.replaceAll('~', '~0').replaceAll('/', '~1');
+    schema = resolveScopeSchema(schema, '#/properties/' + member, rootSchema);
+    value =
+      value && typeof value === 'object' && Object.hasOwn(value, segment)
+        ? (value as Record<string, unknown>)[segment]
+        : undefined;
+  }
+  return Array.isArray(value) || isArraySchema(schema);
+}
+
+function isArraySchema(schema: { type?: unknown } | boolean | undefined) {
+  return (
+    typeof schema === 'object' &&
+    (schema.type === 'array' ||
+      (Array.isArray(schema.type) && schema.type.includes('array')))
+  );
+}

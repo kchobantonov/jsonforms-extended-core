@@ -138,3 +138,22 @@ it('projects captions in authored order and keeps column metadata', () => {
     columns: [{ ...definition, header: null }],
   });
 });
+
+it.each([
+  { columns: [{ header: 'bad' }], rows: [[label]] },
+  { columns: 0, rows: [[label]] },
+  { rows: [[label]] },
+  { columns: [null], rows: [[label]] },
+  { columns: [{ header: label }], rows: { malformed: true } },
+  { columns: 1, caption: 'bad', rows: [[label]] },
+])('recovers valid occurrences from malformed table structure %j', (shape) => {
+  const input = { type: 'TableLayout', ...shape };
+  const replacement = { type: 'Control' };
+  expect(resolveTableLayout(input)).toBeUndefined();
+  expect(recoverTableLayoutChildren(input)).toEqual([label]);
+  const patched = tableLayoutStructure<LayoutElement>(input)?.replace([
+    replacement,
+  ]);
+  expect(patched && recoverTableLayoutChildren(patched)).toEqual([replacement]);
+  expect(patched && resolveTableLayout(patched)).toBeUndefined();
+});

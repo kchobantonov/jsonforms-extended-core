@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  resolveDataSchemaForValidation,
   resolveSchemaDialect,
   unsupportedDataSchemaDialect,
 } from '../../src/index.js';
@@ -30,7 +31,7 @@ describe('default schema dialect', () => {
     );
     expect(
       resolveSchemaDialect({ $schema: 'urn:custom' }, config(draft2020)),
-    ).toBe('draft-07');
+    ).toBe('draft-2020-12');
     expect(resolveSchemaDialect({ $id: draft2020 }, undefined)).toBe(
       'draft-07',
     );
@@ -63,4 +64,20 @@ it('requires an explicit root dialect to be supported by the selected validator'
       details: { dialect },
     });
   }
+});
+
+it('projects the latest supported dialect without changing the authored schema', () => {
+  const schema = { $schema: 'urn:unknown', type: 'string', minLength: 2 };
+  for (const dialect of [draft2020, draft07]) {
+    const result = resolveDataSchemaForValidation(
+      schema,
+      (uri) => uri === dialect,
+    );
+    expect(result.schema).toEqual({ ...schema, $schema: dialect });
+    expect(result.diagnostic).toMatchObject({
+      code: 'dialect.unsupported',
+      details: { dialect: 'urn:unknown', effectiveDialect: dialect },
+    });
+  }
+  expect(schema.$schema).toBe('urn:unknown');
 });
