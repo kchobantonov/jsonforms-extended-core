@@ -17,12 +17,14 @@ export function applyDynamicOverlay(
   target: Record<string, unknown>,
   overlay: Record<string, unknown>,
   input: DynamicUiEnvironment,
-  readLeaf: (value: unknown) => unknown,
+  readLeaf: (value: unknown, urlTemplate?: boolean) => unknown,
   resourceCondition: boolean,
   ruleIndex: number,
   failures: string[],
 ): Record<string, unknown> {
   const active = new WeakSet<object>();
+  const inputType =
+    typeof overlay.type === 'string' ? overlay.type : target.type;
   const hasResources = input.resources !== undefined;
   const trustedFunctions = !!input.trustedFunctions;
   const protectedTarget = (key: string, prefix: string[]) =>
@@ -107,7 +109,11 @@ export function applyDynamicOverlay(
     // Resource-derived leaves are resolved only after static renderer selection.
     if (deferResourceValue(resourceSource, isDescriptor, source))
       return previous;
-    const resolved = isDescriptor ? readLeaf(source) : source;
+    const urlTemplate =
+      path.length === 1 &&
+      ((inputType === 'Link' && path[0] === 'href') ||
+        (inputType === 'ImageView' && path[0] === 'src'));
+    const resolved = isDescriptor ? readLeaf(source, urlTemplate) : source;
     if (resolved === undefined) throw Error('missing target value');
     if (isPlainRecord(resolved) && !isDescriptor) {
       // Authored objects are patches; descriptor results are complete values.

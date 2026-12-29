@@ -214,3 +214,57 @@ it('reads a complete bound data path without interpreting literal member names',
   expect(dynamicCellValue(data, ['inherited'])).toBeUndefined();
   expect(dynamicCellValue(data, ['line.id', '1', ''])).toBeUndefined();
 });
+
+it('uses URL interpolation only for standard destination properties', () => {
+  const inputs = {
+    ...input,
+    data: {
+      asset: 'front & side',
+      destination: 'https://example.org/a?x=1',
+      parent: '..',
+    },
+  };
+  const image = { type: 'ImageView', src: '/assets/fallback.svg' };
+  expect(
+    resolveDynamicUi(
+      {
+        ...image,
+        $dynamic: { src: { template: '/assets/{data.asset}.svg' } },
+      },
+      inputs,
+      expression,
+    ).element.src,
+  ).toBe('/assets/front%20%26%20side.svg');
+  expect(
+    resolveDynamicUi(
+      {
+        type: 'Link',
+        href: '',
+        $dynamic: { href: { template: '{data.destination}' } },
+      },
+      inputs,
+      expression,
+    ).element.href,
+  ).toBe(inputs.data.destination);
+  const rejected = resolveDynamicUi(
+    {
+      ...image,
+      $dynamic: { src: { template: '/assets/{data.parent}/icon.svg' } },
+    },
+    inputs,
+    expression,
+  );
+  expect(rejected.element.src).toBe(image.src);
+  expect(rejected.failures).toEqual(['rule 0: invalid target src']);
+  expect(
+    resolveDynamicUi(
+      {
+        type: 'Label',
+        text: '',
+        $dynamic: { text: { template: '{data.asset} draft' } },
+      },
+      inputs,
+      expression,
+    ).element.text,
+  ).toBe('front & side draft');
+});

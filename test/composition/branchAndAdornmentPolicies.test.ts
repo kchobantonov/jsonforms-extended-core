@@ -85,3 +85,22 @@ it('retains authored accessible adornments and excludes unsupported editors', ()
     false,
   );
 });
+
+it('writes the selected branch constant and clears a known enclosing discriminator', () => {
+  const collect = { properties: { method: { const: 'collect' } } };
+  const post = { properties: { method: { const: 'post' } } };
+  const schema = {
+    properties: { method: {}, name: {} },
+    oneOf: [collect, post],
+  };
+  const original = {
+    method: 'collect',
+    name: 'Alex',
+    collectionPoint: 'Reception',
+  };
+  const switched = branchChangeData(original, {}, schema, post);
+  expect(switched).toEqual({ method: 'post', name: 'Alex' });
+  expect(branchChangeData(switched, undefined, schema, null)).toEqual({
+    name: 'Alex',
+  });
+});

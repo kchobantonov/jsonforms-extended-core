@@ -31,12 +31,13 @@ export function resolveDynamicUi<Element extends object>(
       failures: ['invalid environment'],
     };
   }
-  const readLeaf = (value: unknown) =>
+  const readLeaf = (value: unknown, urlTemplate?: boolean) =>
     evaluateDynamicLeaf(
       value,
       roots,
       !!input.trustedFunctions,
       evaluateExpression,
+      urlTemplate,
     );
   const rules = Array.isArray(descriptor)
     ? descriptor

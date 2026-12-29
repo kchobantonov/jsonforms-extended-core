@@ -7,6 +7,7 @@ export function evaluateDynamicLeaf(
   roots: Record<string, unknown>,
   trustedFunctions: boolean,
   evaluateExpression: EvaluateDynamicExpression,
+  urlTemplate = false,
 ): unknown {
   if (typeof value === 'function') {
     if (!trustedFunctions) throw Error('trusted functions are disabled');
@@ -27,6 +28,6 @@ export function evaluateDynamicLeaf(
     throw Error('descriptor source must be a string');
   if (key === 'bind') return dynamicPath(property.value, roots);
   if (key === 'template')
-    return renderDynamicPathTemplate(property.value, roots);
+    return renderDynamicPathTemplate(property.value, roots, urlTemplate);
   return evaluateExpression(value, property.value, roots);
 }

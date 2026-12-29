@@ -1,3 +1,4 @@
+import cloneDeep from 'lodash/cloneDeep.js';
 import isEqual from 'lodash/isEqual.js';
 
 interface BranchSchema {
@@ -27,8 +28,7 @@ function constantValue(
     !Object.hasOwn(property, 'const')
   )
     return undefined;
-  const value = property.const;
-  return value === null || typeof value !== 'object' ? { value } : undefined;
+  return { value: property.const };
 }
 
 function isFixedDiscriminator(
@@ -38,7 +38,13 @@ function isFixedDiscriminator(
 ): boolean {
   if (!branches || branches.length < 2) return false;
   const constants = branches.map((branch) => constantValue(branch, key));
-  if (constants.some((entry) => entry === undefined)) return false;
+  if (
+    constants.some(
+      (entry) =>
+        !entry || (entry.value !== null && typeof entry.value === 'object'),
+    )
+  )
+    return false;
   return (
     new Set(constants.map((entry) => JSON.stringify(entry?.value))).size ===
       constants.length &&
@@ -91,16 +97,22 @@ export const branchChangeData = (
   data: unknown,
   defaults: unknown,
   schema: BranchSchema | undefined,
+  selectedBranch?: BranchSchema | null,
 ): unknown => {
+  if (defaults !== undefined && !isPlainObject(defaults)) return defaults;
   const names = enclosingPropertyNames(schema);
-  if (names.length === 0 || !isPlainObject(data)) {
-    return defaults;
-  }
   const preserved: Record<string, unknown> = {};
   for (const name of names) {
     // Only values that actually exist are preserved; an absent enclosing
     // property must not be materialised as `undefined` by the switch.
-    if (Object.prototype.hasOwnProperty.call(data, name)) {
+    if (
+      isPlainObject(data) &&
+      Object.hasOwn(data, name) &&
+      !(
+        selectedBranch === null &&
+        isFixedDiscriminator(schema?.oneOf, name, data[name])
+      )
+    ) {
       Object.defineProperty(preserved, name, {
         value: data[name],
         enumerable: true,
@@ -109,19 +121,18 @@ export const branchChangeData = (
       });
     }
   }
-  if (Object.keys(preserved).length === 0) {
+  const constants = Object.fromEntries(
+    Object.keys(selectedBranch?.properties ?? {}).flatMap((name) => {
+      const entry = constantValue(selectedBranch!, name);
+      return entry ? [[name, cloneDeep(entry.value)]] : [];
+    }),
+  );
+  if (
+    Object.keys(preserved).length === 0 &&
+    Object.keys(constants).length === 0
+  )
     return defaults;
-  }
-  if (!isPlainObject(defaults)) {
-    /*
-      Clearing the selection, or a branch whose default is not an object. The
-      enclosing properties are not part of any branch, so they survive - losing
-      them here would be the same data loss the rule exists to prevent.
-    */
-    return defaults === undefined ? preserved : defaults;
-  }
-  // Preserved values take precedence over the generated defaults.
-  return { ...defaults, ...preserved };
+  return { ...defaults, ...preserved, ...constants };
 };
 
 /** An object-only array slot remains an editable object when its choice is cleared. */

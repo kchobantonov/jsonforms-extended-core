@@ -40,3 +40,22 @@ it('keeps quoted delimiters and scalar values distinct while expanding literal t
     'unclosed template path',
   );
 });
+
+it('encodes component substitutions while preserving a whole URL', () => {
+  const roots = {
+    data: {
+      asset: 'front & side',
+      url: 'https://example.org/a?x=1',
+      parent: '..',
+    },
+  };
+  expect(
+    renderDynamicPathTemplate('/assets/{data.asset}.svg', roots, true),
+  ).toBe('/assets/front%20%26%20side.svg');
+  expect(renderDynamicPathTemplate('{data.url}', roots, true)).toBe(
+    roots.data.url,
+  );
+  expect(() =>
+    renderDynamicPathTemplate('/assets/{data.parent}/icon.svg', roots, true),
+  ).toThrow('unsafe URL path component');
+});
