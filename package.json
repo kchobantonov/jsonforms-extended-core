@@ -1,6 +1,6 @@
 {
   "name": "@chobantonov/jsonforms-extended-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shared JSON Forms extended renderer and editor policies, layout, composition, resources and localization",
   "license": "MIT",
   "homepage": "https://github.com/kchobantonov/jsonforms-extended-core",
