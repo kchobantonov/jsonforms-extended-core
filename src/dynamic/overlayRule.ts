@@ -19,6 +19,7 @@ export function applyDynamicOverlay(
   input: DynamicUiEnvironment,
   readLeaf: (value: unknown, urlTemplate?: boolean) => unknown,
   resourceCondition: boolean,
+  requiresControlScope: boolean,
   ruleIndex: number,
   failures: string[],
 ): Record<string, unknown> {
@@ -115,6 +116,13 @@ export function applyDynamicOverlay(
         (inputType === 'ImageView' && path[0] === 'src'));
     const resolved = isDescriptor ? readLeaf(source, urlTemplate) : source;
     if (resolved === undefined) throw Error('missing target value');
+    if (
+      requiresControlScope &&
+      path.length === 1 &&
+      path[0] === 'scope' &&
+      typeof resolved !== 'string'
+    )
+      throw Error('Control scope must be a string');
     if (isPlainRecord(resolved) && !isDescriptor) {
       // Authored objects are patches; descriptor results are complete values.
       assertAcyclicOverlay(resolved);

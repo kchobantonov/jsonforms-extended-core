@@ -98,6 +98,37 @@ it('retains valid overlay fields when a separate target evaluates to an invalid 
   });
 });
 
+it.each([23, null, {}, [], false])(
+  'rejects a non-string Control scope (%j) without dropping valid targets',
+  (scope) => {
+    const authored = {
+      type: 'Control',
+      scope: '#/properties/first',
+      $dynamic: [
+        { overlay: { scope: '#/properties/second' } },
+        {
+          overlay: {
+            scope: { bind: 'external.scope' },
+            label: 'Locked target',
+            options: { readonly: true },
+          },
+        },
+      ],
+    };
+    expect(
+      resolveDynamicUi(authored, { ...input, external: { scope } }, expression),
+    ).toEqual({
+      element: {
+        type: 'Control',
+        scope: '#/properties/second',
+        label: 'Locked target',
+        options: { readonly: true },
+      },
+      failures: ['rule 1: invalid target scope'],
+    });
+  },
+);
+
 it('applies resource-derived values only when the renderer and host approve the target', () => {
   const local: DynamicUiEnvironment = {
     data: {},

@@ -43,6 +43,7 @@ export function resolveDynamicUi<Element extends object>(
     ? descriptor
     : [{ overlay: descriptor }];
   let effective: Record<string, unknown> = base;
+  const requiresControlScope = effective.type === 'Control';
   rules.forEach((rule, ruleIndex) => {
     if (!isPlainRecord(rule)) {
       failures.push(`rule ${ruleIndex}: invalid rule`);
@@ -80,6 +81,7 @@ export function resolveDynamicUi<Element extends object>(
       input,
       readLeaf,
       resourceCondition,
+      requiresControlScope,
       ruleIndex,
       failures,
     );
